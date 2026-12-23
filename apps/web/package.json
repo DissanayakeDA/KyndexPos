@@ -1,0 +1,20 @@
+{
+  "name": "@kyndex-pos/web",
+  "version": "0.0.1",
+  "private": true,
+  "nx": {
+    "name": "web",
+    "sourceRoot": "apps/web/src",
+    "tags": [
+      "scope:web",
+      "type:app"
+    ]
+  },
+  "dependencies": {
+    "@kyndex-pos/shared-contracts": "workspace:*",
+    "next": "~16.4.1",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "zod": "^4.6.7"
+  }
+}

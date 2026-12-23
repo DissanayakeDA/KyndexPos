@@ -2,6 +2,19 @@
   "extends": "./tsconfig.base.json",
   "compileOnSave": false,
   "files": [],
-  "references": [],
+  "references": [
+    {
+      "path": "./apps/api"
+    },
+    {
+      "path": "./apps/web"
+    },
+    {
+      "path": "./libs/api/database"
+    },
+    {
+      "path": "./libs/shared/contracts"
+    }
+  ],
   "compilerOptions": {}
 }

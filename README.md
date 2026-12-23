@@ -1,109 +1,136 @@
-# New Nx Repository
+# Kyndex POS
 
-<a alt="Nx logo" href="https://nx.dev" target="_blank" rel="noreferrer"><img src="https://raw.githubusercontent.com/nrwl/nx/master/images/nx-logo.png" width="45"></a>
+Point of sale for retail and wholesale businesses.
 
-✨ Your new, shiny [Nx workspace](https://nx.dev) is ready ✨.
+| Layer      | Technology                                            |
+| ---------- | ----------------------------------------------------- |
+| Monorepo   | Nx 24, pnpm workspaces, TypeScript project references |
+| Frontend   | Next.js 16 (App Router), React 19                     |
+| Backend    | NestJS 12                                             |
+| Database   | PostgreSQL on Neon, Drizzle ORM, node-postgres (`pg`) |
+| Validation | Zod (env config, shared API contracts)                |
+| Tests      | Vitest                                                |
 
-[Learn more about this workspace setup and its capabilities](https://nx.dev/docs/technologies/typescript/introduction?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) or run `npx nx graph` to visually explore what was created. Now, let's get you up to speed!
+## Prerequisites
 
-🚀 If you haven't connected to Nx Cloud yet, [complete your setup here](https://cloud.nx.app/get-started). Get faster builds with remote caching, distributed task execution, and self-healing CI. [See how your workspace can benefit](#nx-cloud).
+- Node.js **22.12+** (see `.nvmrc`). NestJS 12 is ESM-only and the API loads it through `require(esm)`.
+- pnpm **10+**
+- A Neon project ([console.neon.tech](https://console.neon.tech))
 
-## Generate a library
+## Getting started
 
-```sh
-npx nx g @nx/js:lib packages/pkg1 --publishable --importPath=@my-org/pkg1
+```bash
+pnpm install
+
+# 1. API and database config
+cp .env.example .env
+#    In the Neon console, choose Connect and paste:
+#      DATABASE_URL           pooled string (host contains "-pooler")
+#      DATABASE_URL_UNPOOLED  direct string (no "-pooler"), used for migrations
+
+# 2. Web config (optional, defaults to http://localhost:3333)
+cp apps/web/.env.example apps/web/.env.local
+
+# 3. Run both apps
+pnpm dev
 ```
 
-## Run tasks
+| App | URL                                   |
+| --- | ------------------------------------- |
+| Web | http://localhost:3000 (system status) |
+| API | http://localhost:3333/api             |
 
-To build the library use:
+When the database is reachable the API logs `Connected to PostgreSQL <version>, database "<name>"`. It refuses to start if the database cannot be reached after 3 attempts, or if any environment variable is invalid.
 
-```sh
-npx nx run pkg1:build
-```
-
-To run any task with Nx use:
-
-```sh
-npx nx run <project-name>:<target>
-```
-
-These targets are either [inferred automatically](https://nx.dev/docs/concepts/inferred-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) or defined in the `project.json` or `package.json` files.
-
-[More about running tasks in the docs &raquo;](https://nx.dev/docs/features/run-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-
-## Versioning and releasing
-
-To version and release the library use
+## Folder structure
 
 ```
-npx nx release
+apps/
+  api/                    NestJS backend (deployable)
+    src/
+      main.ts             bootstrap: helmet, CORS, versioning, graceful shutdown
+      app/app.module.ts   root module: config, logging, database, feature modules
+      config/             env schema (zod) and logger config
+      modules/            one folder per feature module (health, and later products, sales, ...)
+  web/                    Next.js frontend (deployable)
+    src/
+      app/                routes (App Router)
+      components/         shared presentational components
+      lib/                server env, API client functions
+libs/
+  api/database/           Drizzle schema, migrations, NestJS DatabaseModule   [scope:api, type:data-access]
+  shared/contracts/       zod schemas and constants shared by API and web     [scope:shared, type:util]
 ```
 
-Pass `--dry-run` to see what would happen without actually releasing the library.
+### Module boundaries
 
-[Learn more about Nx release &raquo;](https://nx.dev/docs/features/manage-releases?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
+ESLint (`@nx/enforce-module-boundaries`) enforces two sets of tags:
 
-## Keep TypeScript project references up to date
+- **scope**: `api` and `web` code may depend on their own scope and on `shared`. Server code such as the database layer can never be imported into the browser bundle.
+- **type**: dependencies point one way: `app → feature → data-access | ui → util`.
 
-Nx automatically updates TypeScript [project references](https://www.typescriptlang.org/docs/handbook/project-references.html) in `tsconfig.json` files to ensure they remain accurate based on your project dependencies (`import` or `require` statements). This sync is automatically done when running tasks such as `build` or `typecheck`, which require updated references to function correctly.
+New libraries go under `libs/<scope>/<name>`, for example `libs/api/sales`, `libs/web/ui` or `libs/shared/money`, and need both tags.
 
-To manually trigger the process to sync the project graph dependencies information to the TypeScript project references, run the following command:
+## Database
 
-```sh
-npx nx sync
+### How the connection works
+
+- `DatabaseModule.forRootAsync()` (in `libs/api/database`) creates one `pg.Pool` per API instance against Neon's **pooled** endpoint.
+- Pool settings come from env: `DATABASE_POOL_MAX` and `DATABASE_STATEMENT_TIMEOUT_MS`. The connection timeout is 10 s and idle clients close after 30 s.
+- An `error` listener on the pool stops idle-connection drops (for example when Neon suspends compute) from crashing the process.
+- On startup the connection is verified with retries and backoff, so a cold Neon compute has time to wake. On shutdown (`SIGTERM`) the pool drains cleanly.
+- Interactive transactions are supported, for example to commit a sale and its stock movement together:
+
+```ts
+import { Injectable } from '@nestjs/common';
+import { type Database, InjectDatabase } from '@kyndex-pos/api-database';
+
+@Injectable()
+export class SalesService {
+  constructor(@InjectDatabase() private readonly db: Database) {}
+
+  checkout() {
+    return this.db.transaction(async (tx) => {
+      // insert sale, insert sale lines, decrement stock: all or nothing
+    });
+  }
+}
 ```
 
-You can enforce that the TypeScript project references are always in the correct state when running in CI by adding a step to your CI job configuration that runs the following command:
+### Schema and migrations
 
-```sh
-npx nx sync:check
-```
+Tables live in `libs/api/database/src/schema/` and are re-exported from `schema/index.ts`. Column names are camelCase in TypeScript and snake_case in Postgres.
 
-[Learn more about nx sync](https://nx.dev/reference/nx-commands#sync)
+| Command                             | Purpose                                                      |
+| ----------------------------------- | ------------------------------------------------------------ |
+| `pnpm db:generate -- --name=<name>` | Generate a SQL migration from schema changes                 |
+| `pnpm db:migrate`                   | Apply pending migrations (uses `DATABASE_URL_UNPOOLED`)      |
+| `pnpm db:check`                     | Check migration history consistency                          |
+| `pnpm db:studio`                    | Open Drizzle Studio                                          |
+| `pnpm db:push`                      | Push schema without a migration. Throwaway dev branches only |
 
-## Nx Cloud
+Commit the generated files in `libs/api/database/migrations/`. In production, run `pnpm db:migrate` as a deploy step before the new API version starts. Tip: use a separate Neon **branch** for development and preview environments.
 
-Nx Cloud ensures a [fast and scalable CI](https://nx.dev/nx-cloud?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) pipeline. It includes features such as:
+## Health checks
 
-- [Remote caching](https://nx.dev/docs/features/ci-features/remote-cache?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Task distribution across multiple machines](https://nx.dev/docs/features/ci-features/distribute-task-execution?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Automated e2e test splitting](https://nx.dev/docs/features/ci-features/split-e2e-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Task flakiness detection and rerunning](https://nx.dev/docs/features/ci-features/flaky-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
+| Endpoint                | Use             | Checks                                  |
+| ----------------------- | --------------- | --------------------------------------- |
+| `GET /api/health/live`  | Liveness probe  | The process is up                       |
+| `GET /api/health/ready` | Readiness probe | Database round-trip (503 when it fails) |
 
-### Set up CI (non-Github Actions CI)
+## Scripts
 
-**Note:** This is only required if your CI provider is not GitHub Actions.
+| Command          | Description                         |
+| ---------------- | ----------------------------------- |
+| `pnpm dev`       | Run API and web in watch mode       |
+| `pnpm build`     | Build all projects                  |
+| `pnpm test`      | Unit tests                          |
+| `pnpm lint`      | ESLint, including module boundaries |
+| `pnpm typecheck` | TypeScript                          |
+| `pnpm format`    | Prettier                            |
 
-Use the following command to configure a CI workflow for your workspace:
+Run tasks only for what changed with `pnpm nx affected -t lint test build`.
 
-```sh
-npx nx g ci-workflow
-```
+## API build notes
 
-[Learn more about Nx on CI](https://nx.dev/docs/features/ci-features?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-
-## Install Nx Console
-
-Nx Console is an editor extension that enriches your developer experience. It lets you run tasks, generate code, and improves code autocompletion in your IDE. It is available for VSCode and IntelliJ.
-
-[Install Nx Console &raquo;](https://nx.dev/docs/getting-started/editor-setup?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-
-## 🔗 Learn More
-
-- [Nx Documentation](https://nx.dev/docs)
-- [Crafting Your Workspace Tutorial](https://nx.dev/docs/getting-started/tutorials/crafting-your-workspace)
-- [Module Boundaries](https://nx.dev/docs/features/enforce-module-boundaries)
-- [Releasing Packages](https://nx.dev/docs/features/manage-releases)
-- [Nx Plugins](https://nx.dev/docs/concepts/nx-plugins)
-- [Nx Cloud](https://nx.dev/nx-cloud)
-
-## 💬 Community
-
-Join the Nx community:
-
-- [Discord](https://go.nx.dev/community)
-- [X (Twitter)](https://twitter.com/nxdevtools)
-- [LinkedIn](https://www.linkedin.com/company/nrwl)
-- [YouTube](https://www.youtube.com/@nxdevtools)
-- [Blog](https://nx.dev/blog)
+`apps/api/webpack.config.js` bundles only the app and the `@kyndex-pos/*` workspace libraries. Every npm package stays external. As a result, **every npm package used at runtime by the API or its libraries must be listed in `apps/api/package.json`**. This is why `pg` and `drizzle-orm` appear both there and in `libs/api/database`. `nx run api:prune` produces a deployable `dist` with a pruned lockfile.

@@ -48,3 +48,19 @@ Thumbs.db
 .nx/polygraph
 .nx/self-healing
 .nx/migrate-runs
+
+# Next.js
+.next
+out
+vitest.config.*.timestamp*
+.vitest
+# Environment files (commit only the *.example templates)
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# Test output
+test-output

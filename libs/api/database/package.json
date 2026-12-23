@@ -1,0 +1,76 @@
+{
+  "name": "@kyndex-pos/api-database",
+  "version": "0.0.1",
+  "private": true,
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "import": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./package.json": "./package.json"
+  },
+  "nx": {
+    "name": "api-database",
+    "tags": [
+      "scope:api",
+      "type:data-access"
+    ],
+    "targets": {
+      "db:generate": {
+        "cache": false,
+        "executor": "nx:run-commands",
+        "options": {
+          "command": "pnpm exec drizzle-kit generate",
+          "cwd": "{projectRoot}"
+        }
+      },
+      "db:migrate": {
+        "cache": false,
+        "executor": "nx:run-commands",
+        "options": {
+          "command": "pnpm exec drizzle-kit migrate",
+          "cwd": "{projectRoot}"
+        }
+      },
+      "db:push": {
+        "cache": false,
+        "executor": "nx:run-commands",
+        "options": {
+          "command": "pnpm exec drizzle-kit push",
+          "cwd": "{projectRoot}"
+        }
+      },
+      "db:check": {
+        "cache": false,
+        "executor": "nx:run-commands",
+        "options": {
+          "command": "pnpm exec drizzle-kit check",
+          "cwd": "{projectRoot}"
+        }
+      },
+      "db:studio": {
+        "cache": false,
+        "continuous": true,
+        "executor": "nx:run-commands",
+        "options": {
+          "command": "pnpm exec drizzle-kit studio",
+          "cwd": "{projectRoot}"
+        }
+      }
+    }
+  },
+  "peerDependencies": {
+    "@nestjs/common": "^12.0.0"
+  },
+  "dependencies": {
+    "drizzle-orm": "^0.45.4",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.23.1",
+    "drizzle-kit": "^0.31.11"
+  }
+}
