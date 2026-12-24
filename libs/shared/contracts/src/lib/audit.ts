@@ -20,6 +20,7 @@ export const AUDIT_ACTIONS = [
   'shop.reactivated',
   'product.created',
   'product.updated',
+  'product.imported',
   'category.created',
   'category.updated',
   'category.deleted',

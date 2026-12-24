@@ -245,3 +245,149 @@ export interface ProductCategory {
   productCount: number;
   createdAt: string;
 }
+
+/* ── Spreadsheet export and import ─────────────────────────────────────────── */
+
+/** Most products one export returns. */
+export const PRODUCT_EXPORT_MAX_ROWS = 10_000;
+/** Most rows one import accepts. */
+export const PRODUCT_IMPORT_MAX_ROWS = 2_000;
+
+export const exportProductsQuerySchema = listProductsQuerySchema.omit({
+  page: true,
+  pageSize: true,
+});
+export type ExportProductsQuery = z.infer<typeof exportProductsQuerySchema>;
+
+export interface ProductExport {
+  items: ProductSummary[];
+  /** True when more products matched than PRODUCT_EXPORT_MAX_ROWS. */
+  truncated: boolean;
+}
+
+const UNIT_ALIASES: Record<string, ProductUnit> = {
+  pc: 'pcs',
+  pcs: 'pcs',
+  piece: 'pcs',
+  pieces: 'pcs',
+  nos: 'pcs',
+  unit: 'pcs',
+  units: 'pcs',
+  pack: 'pack',
+  packs: 'pack',
+  pkt: 'pack',
+  packet: 'pack',
+  packets: 'pack',
+  box: 'box',
+  boxes: 'box',
+  kg: 'kg',
+  kgs: 'kg',
+  kilo: 'kg',
+  kilos: 'kg',
+  kilogram: 'kg',
+  kilograms: 'kg',
+  g: 'g',
+  gm: 'g',
+  gms: 'g',
+  gram: 'g',
+  grams: 'g',
+  l: 'l',
+  ltr: 'l',
+  litre: 'l',
+  litres: 'l',
+  liter: 'l',
+  liters: 'l',
+  ml: 'ml',
+  millilitre: 'ml',
+  millilitres: 'ml',
+  milliliter: 'ml',
+  milliliters: 'ml',
+  m: 'm',
+  metre: 'm',
+  metres: 'm',
+  meter: 'm',
+  meters: 'm',
+};
+
+/**
+ * Reads a unit as people type it in a spreadsheet: "pcs", "Kg", "Litres",
+ * "Pieces (pcs)". Returns undefined when it is not recognised.
+ */
+export function parseUnit(text: string): ProductUnit | undefined {
+  const key = text.trim().toLowerCase();
+  if (UNIT_ALIASES[key]) return UNIT_ALIASES[key];
+  // "Kilograms (kg)" and the other labels this app writes.
+  const code = /\(([a-z]+)\)$/.exec(key)?.[1];
+  return code ? UNIT_ALIASES[code] : undefined;
+}
+
+/**
+ * One product row from a spreadsheet. `row` is the row number in the sheet,
+ * used in error messages. A row with `id` updates that product; one without
+ * updates the product with the same barcode, or is added as a new product.
+ */
+export const productImportRowSchema = z
+  .object({
+    row: z.number().int().min(1),
+    id: z
+      .uuid(
+        'Product ID is not valid. Leave it as exported, or empty for a new product',
+      )
+      .optional(),
+    name: productNameSchema,
+    barcode: barcodeSchema.optional(),
+    unit: z
+      .enum(PRODUCT_UNITS, {
+        error: `Unit must be one of: ${PRODUCT_UNITS.join(', ')}`,
+      })
+      .default('pcs'),
+    categoryName: categoryNameSchema.optional(),
+    supplierName: supplierNameSchema.optional(),
+    buyingPrice: moneySchema('the buying price'),
+    wholesalePrice: moneySchema('the wholesale price'),
+    retailPrice: moneySchema('the retail price'),
+    sellingPrice: moneySchema('our price'),
+    /** Starting stock for new products. Ignored for existing ones. */
+    stock: quantitySchema('the stock').optional(),
+  })
+  .superRefine((value, ctx) => {
+    checkProduct(value, ctx);
+    if (value.stock) checkWholeQuantity(value.unit, value.stock, 'stock', ctx);
+  });
+export type ProductImportRow = z.infer<typeof productImportRowSchema>;
+
+export const importProductsRequestSchema = z.object({
+  /** Super admins only: the shop to import into. */
+  shopId: z.uuid().optional(),
+  /** Check the rows and report what would change, without saving. */
+  dryRun: z.boolean().default(false),
+  /** Validated row by row, so every problem is reported with its row number. */
+  rows: z
+    .array(z.unknown())
+    .min(1, 'The sheet has no products')
+    .max(
+      PRODUCT_IMPORT_MAX_ROWS,
+      `Import at most ${PRODUCT_IMPORT_MAX_ROWS.toLocaleString('en-GB')} products at a time`,
+    ),
+});
+export type ImportProductsRequest = z.infer<typeof importProductsRequestSchema>;
+
+export interface ProductImportIssue {
+  /** Row number in the sheet. */
+  row: number;
+  /** The row's field the problem is in, when there is one. */
+  field?: string;
+  message: string;
+}
+
+export interface ProductImportResult {
+  dryRun: boolean;
+  /** True only when the rows were written. Nothing is saved if any row has a problem. */
+  saved: boolean;
+  created: number;
+  updated: number;
+  unchanged: number;
+  /** Categories the import creates (or created). */
+  newCategories: string[];
+  issues: ProductImportIssue[];
+}
