@@ -34,6 +34,10 @@ export const PERMISSIONS = [
   'sales:read-own',
   'sales:read-all',
   'sales:void',
+  'sales:discount',
+  // Customers
+  'customers:read',
+  'customers:manage',
   // Catalogue
   'products:read',
   'products:manage',
@@ -51,6 +55,7 @@ export type PermissionGroup =
   | 'Platform'
   | 'Shop administration'
   | 'Sales'
+  | 'Customers'
   | 'Catalogue'
   | 'Inventory'
   | 'Reporting';
@@ -116,6 +121,22 @@ export const PERMISSION_DETAILS: Record<
     description: 'Cancel or refund completed sales.',
     group: 'Sales',
   },
+  'sales:discount': {
+    label: 'Give discounts',
+    description:
+      'Give item discounts and waive small amounts off a bill (151 → 150).',
+    group: 'Sales',
+  },
+  'customers:read': {
+    label: 'View customers',
+    description: 'See customers and how much they owe.',
+    group: 'Customers',
+  },
+  'customers:manage': {
+    label: 'Manage customers',
+    description: 'Add and edit customers, and take payments of what they owe.',
+    group: 'Customers',
+  },
   'products:read': {
     label: 'View products',
     description: 'See products, prices and barcodes.',
@@ -171,6 +192,8 @@ export const ROLE_DEFAULT_PERMISSIONS: Record<Role, readonly Permission[]> = {
   cashier: [
     'sales:create',
     'sales:read-own',
+    'customers:read',
+    'customers:manage',
     'products:read',
     'inventory:read',
     'inventory:receive',
@@ -182,6 +205,7 @@ export const ASSIGNABLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
   super_admin: [],
   admin: [],
   cashier: [
+    'sales:discount',
     'sales:read-all',
     'sales:void',
     'products:manage',
@@ -189,6 +213,16 @@ export const ASSIGNABLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'inventory:transfer',
     'reports:read',
   ],
+};
+
+/**
+ * Extra permissions ticked by default when a new user of the role is added.
+ * Unlike role defaults, an admin can take them away later.
+ */
+export const DEFAULT_GRANTS: Record<Role, readonly Permission[]> = {
+  super_admin: [],
+  admin: [],
+  cashier: ['sales:discount'],
 };
 
 export function isPermission(value: string): value is Permission {

@@ -22,6 +22,8 @@ export const API_ERROR_CODES = [
   'PRODUCT_BARCODE_TAKEN',
   'CATEGORY_NAME_TAKEN',
   'CATEGORY_IN_USE',
+  'CUSTOMER_PHONE_TAKEN',
+  'INSUFFICIENT_STOCK',
   'IDENTITY_PROVIDER_ERROR',
 ] as const;
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];

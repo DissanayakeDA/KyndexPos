@@ -29,7 +29,15 @@ import { canAccessShop, type Principal } from '../auth/principal';
 import { canSeeCost, readShopFilter } from '../products/shop-scope';
 import { toStockBatch, toStockMovement } from './stock.views';
 
-const { products, stockBatches, stockMovements, shops, users } = schema;
+const {
+  products,
+  saleItems,
+  sales,
+  stockBatches,
+  stockMovements,
+  shops,
+  users,
+} = schema;
 
 const PRICE_FIELDS = [
   'buyingPrice',
@@ -344,6 +352,8 @@ export class StockService {
           batchCode: stockBatches.code,
           type: stockMovements.type,
           reason: stockMovements.reason,
+          saleId: sales.id,
+          saleNumber: sales.number,
           quantity: stockMovements.quantity,
           balanceAfter: stockMovements.balanceAfter,
           note: stockMovements.note,
@@ -355,6 +365,8 @@ export class StockService {
         .innerJoin(shops, eq(shops.id, stockMovements.shopId))
         .innerJoin(products, eq(products.id, stockMovements.productId))
         .innerJoin(stockBatches, eq(stockBatches.id, stockMovements.batchId))
+        .leftJoin(saleItems, eq(saleItems.id, stockMovements.saleItemId))
+        .leftJoin(sales, eq(sales.id, saleItems.saleId))
         .leftJoin(users, eq(users.id, stockMovements.createdBy))
         .where(where)
         .orderBy(desc(stockMovements.createdAt), desc(stockMovements.id))

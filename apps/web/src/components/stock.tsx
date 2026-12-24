@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import {
+  formatBillNumber,
   STOCK_ADJUSTMENT_REASON_LABELS,
   STOCK_MOVEMENT_LABELS,
   type StockMovement,
@@ -108,6 +109,14 @@ export function MovementsTable({
                   {movement.reason
                     ? STOCK_ADJUSTMENT_REASON_LABELS[movement.reason]
                     : STOCK_MOVEMENT_LABELS[movement.type]}
+                  {movement.sale ? (
+                    <>
+                      {' on '}
+                      <Link href={`/sales/${movement.sale.id}`}>
+                        bill {formatBillNumber(movement.sale.number)}
+                      </Link>
+                    </>
+                  ) : null}
                   {movement.note ? (
                     <div className="muted table__sub">{movement.note}</div>
                   ) : null}

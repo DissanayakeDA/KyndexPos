@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { fromThousandths, toThousandths } from './money';
 import { paginationQuerySchema } from './pagination';
 import {
   moneySchema,
@@ -24,6 +25,8 @@ export const STOCK_MOVEMENT_TYPES = [
   'received',
   /** A correction, or stock written off as damaged, expired or lost. */
   'adjustment',
+  /** Sold on a bill. */
+  'sale',
 ] as const;
 export type StockMovementType = (typeof STOCK_MOVEMENT_TYPES)[number];
 
@@ -31,6 +34,7 @@ export const STOCK_MOVEMENT_LABELS: Record<StockMovementType, string> = {
   opening: 'Starting stock',
   received: 'Received',
   adjustment: 'Adjustment',
+  sale: 'Sold',
 };
 
 /** Why stock was adjusted. */
@@ -243,6 +247,8 @@ export interface StockMovement {
   batch: { id: string; number: number; code: string | null };
   type: StockMovementType;
   reason: StockAdjustmentReason | null;
+  /** The bill, for stock sold. */
+  sale: { id: string; number: number } | null;
   /** Signed: positive added stock, negative removed it. */
   quantity: string;
   /** Batch stock after this movement. */
@@ -347,14 +353,6 @@ export function allocateOldestFirst(
     remaining -= take;
   }
   return { allocations, shortfall: fromThousandths(Math.max(remaining, 0)) };
-}
-
-function toThousandths(quantity: string): number {
-  return Math.round(Number(quantity) * 1000);
-}
-
-function fromThousandths(value: number): string {
-  return (value / 1000).toFixed(3);
 }
 
 function addQuantities(a: string, b: string): string {

@@ -1,12 +1,15 @@
 'use client';
 
 import {
+  IconAddressBook,
   IconBuildingStore,
+  IconCashRegister,
   IconCategory,
   IconHistory,
   IconLayoutGrid,
   IconListDetails,
   IconPackage,
+  IconReceipt,
   IconUserCircle,
   IconUsers,
 } from '@tabler/icons-react';
@@ -16,6 +19,9 @@ import type { NavIcon } from '../lib/navigation';
 
 const ICONS = {
   dashboard: IconLayoutGrid,
+  billing: IconCashRegister,
+  sales: IconReceipt,
+  customers: IconAddressBook,
   products: IconPackage,
   categories: IconCategory,
   stock: IconHistory,

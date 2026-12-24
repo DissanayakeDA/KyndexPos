@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  type AnyPgColumn,
   check,
   date,
   index,
@@ -17,6 +18,7 @@ import {
   stockAdjustmentReasonEnum,
   stockMovementTypeEnum,
 } from './enums';
+import { saleItems } from './sales';
 import { shops } from './shops';
 import { users } from './users';
 
@@ -171,6 +173,10 @@ export const stockMovements = pgTable(
     type: stockMovementTypeEnum().notNull(),
     /** Set for adjustments only. */
     reason: stockAdjustmentReasonEnum(),
+    /** Set for stock sold only: the bill item it was sold on. */
+    saleItemId: uuid().references((): AnyPgColumn => saleItems.id, {
+      onDelete: 'restrict',
+    }),
     /** Signed: positive adds stock, negative removes it. */
     quantity: numeric({ precision: 14, scale: 3 }).notNull(),
     /** The batch's stock after this movement. */
@@ -187,10 +193,15 @@ export const stockMovements = pgTable(
     index('stock_movements_product_created_idx').on(t.productId, t.createdAt),
     index('stock_movements_shop_created_idx').on(t.shopId, t.createdAt),
     index('stock_movements_batch_id_idx').on(t.batchId),
+    index('stock_movements_sale_item_id_idx').on(t.saleItemId),
     check(
       'stock_movements_reason_for_adjustments',
       // Compared as text: Postgres cannot use an enum value in the transaction that adds it.
       sql`(${t.type}::text = 'adjustment') = (${t.reason} is not null)`,
+    ),
+    check(
+      'stock_movements_sale_has_item',
+      sql`(${t.type}::text = 'sale') = (${t.saleItemId} is not null)`,
     ),
     check('stock_movements_quantity_not_zero', sql`${t.quantity} <> 0`),
   ],

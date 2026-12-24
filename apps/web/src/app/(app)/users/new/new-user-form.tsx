@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from 'react';
 import {
+  DEFAULT_GRANTS,
   PASSWORD_POLICY_HINT,
   type Role,
   ROLE_LABELS,
@@ -133,7 +134,10 @@ export function NewUserForm({
           <legend className="field__label" style={{ marginBottom: 8 }}>
             Permissions
           </legend>
-          <PermissionCheckboxes role="cashier" />
+          <PermissionCheckboxes
+            role="cashier"
+            granted={DEFAULT_GRANTS.cashier}
+          />
         </fieldset>
       ) : null}
 
