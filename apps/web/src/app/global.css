@@ -1429,3 +1429,43 @@ a:hover {
   background: var(--down-soft);
   color: var(--down-text);
 }
+
+/* ── Product import ────────────────────────────────────────────────────────── */
+.tile-grid--compact {
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 16px;
+}
+
+.tile-grid--compact .stat-tile {
+  padding: 14px 16px;
+}
+
+.alert__list {
+  margin: 8px 0 0;
+  padding-left: 20px;
+}
+
+.alert__list li + li {
+  margin-top: 4px;
+}
+
+.file-input {
+  padding: 7px 10px;
+  cursor: pointer;
+}
+
+.file-input::file-selector-button {
+  margin-right: 12px;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-muted);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.file-input::file-selector-button:hover {
+  background: var(--surface-hover);
+}

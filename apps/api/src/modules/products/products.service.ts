@@ -8,9 +8,12 @@ import {
 import {
   allowsFractions,
   type CreateProductRequest,
+  type ExportProductsQuery,
   type ListProductsQuery,
   type Paginated,
+  PRODUCT_EXPORT_MAX_ROWS,
   PRODUCT_UNIT_LABELS,
+  type ProductExport,
   type ProductSummary,
   type ProductUnit,
   type UpdateProductRequest,
@@ -79,22 +82,7 @@ export class ProductsService {
     principal: Principal,
     query: ListProductsQuery,
   ): Promise<Paginated<ProductSummary>> {
-    const conditions: SQL[] = [];
-    const shopId = readShopFilter(principal, query.shopId);
-    if (shopId) conditions.push(eq(products.shopId, shopId));
-    if (query.categoryId)
-      conditions.push(eq(products.categoryId, query.categoryId));
-    if (query.search) {
-      const pattern = `%${escapeLike(query.search)}%`;
-      conditions.push(
-        or(
-          ilike(products.name, pattern),
-          ilike(products.barcode, pattern),
-          ilike(products.supplierName, pattern),
-        ) as SQL,
-      );
-    }
-    const where = conditions.length ? and(...conditions) : undefined;
+    const where = this.filters(principal, query);
     const { limit, offset } = toLimitOffset(query);
 
     const [rows, [{ total }]] = await Promise.all([
@@ -112,6 +100,46 @@ export class ProductsService {
       pageSize: query.pageSize,
       total,
     };
+  }
+
+  /** Every matching product, up to PRODUCT_EXPORT_MAX_ROWS, for a spreadsheet. */
+  async export(
+    principal: Principal,
+    query: ExportProductsQuery,
+  ): Promise<ProductExport> {
+    const rows = await this.selectRows()
+      .where(this.filters(principal, query))
+      .orderBy(asc(shops.name), asc(products.name), asc(products.id))
+      .limit(PRODUCT_EXPORT_MAX_ROWS + 1);
+    const showCost = canSeeCost(principal);
+    return {
+      items: rows
+        .slice(0, PRODUCT_EXPORT_MAX_ROWS)
+        .map((row) => toSummary(row, showCost)),
+      truncated: rows.length > PRODUCT_EXPORT_MAX_ROWS,
+    };
+  }
+
+  private filters(
+    principal: Principal,
+    query: ExportProductsQuery,
+  ): SQL | undefined {
+    const conditions: SQL[] = [];
+    const shopId = readShopFilter(principal, query.shopId);
+    if (shopId) conditions.push(eq(products.shopId, shopId));
+    if (query.categoryId)
+      conditions.push(eq(products.categoryId, query.categoryId));
+    if (query.search) {
+      const pattern = `%${escapeLike(query.search)}%`;
+      conditions.push(
+        or(
+          ilike(products.name, pattern),
+          ilike(products.barcode, pattern),
+          ilike(products.supplierName, pattern),
+        ) as SQL,
+      );
+    }
+    return conditions.length ? and(...conditions) : undefined;
   }
 
   async get(principal: Principal, id: string): Promise<ProductSummary> {

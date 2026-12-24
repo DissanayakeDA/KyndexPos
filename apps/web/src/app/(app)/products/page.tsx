@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { IconDownload, IconUpload } from '@tabler/icons-react';
 import {
   listProductsQuerySchema,
   type Paginated,
@@ -71,19 +72,41 @@ export default async function ProductsPage({
             : `Everything ${user.shop?.name} sells.`
         }
         actions={
-          can(user, 'products:manage') ? (
-            <>
-              <Link href="/categories" className="button button--secondary">
-                Categories
-              </Link>
-              <Link
-                href={withQuery('/products/new', { shopId: query.shopId })}
-                className="button"
-              >
-                Add product
-              </Link>
-            </>
-          ) : null
+          <>
+            {/* A plain link: the route handler sends a file download. */}
+            <a
+              href={withQuery('/products/export', {
+                search: query.search,
+                categoryId: query.categoryId,
+                shopId: query.shopId,
+              })}
+              className="button button--secondary"
+              title="Download the products in this list as an Excel sheet"
+            >
+              <IconDownload size={18} stroke={1.75} aria-hidden />
+              Export
+            </a>
+            {can(user, 'products:manage') ? (
+              <>
+                <Link
+                  href={withQuery('/products/import', { shopId: query.shopId })}
+                  className="button button--secondary"
+                >
+                  <IconUpload size={18} stroke={1.75} aria-hidden />
+                  Import
+                </Link>
+                <Link href="/categories" className="button button--secondary">
+                  Categories
+                </Link>
+                <Link
+                  href={withQuery('/products/new', { shopId: query.shopId })}
+                  className="button"
+                >
+                  Add product
+                </Link>
+              </>
+            ) : null}
+          </>
         }
       />
       <div className="card">
@@ -140,6 +163,12 @@ export default async function ProductsPage({
                   href={withQuery('/products/new', { shopId: query.shopId })}
                 >
                   Add the first one
+                </Link>{' '}
+                or{' '}
+                <Link
+                  href={withQuery('/products/import', { shopId: query.shopId })}
+                >
+                  import them from Excel
                 </Link>
                 .
               </>

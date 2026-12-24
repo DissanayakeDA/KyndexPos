@@ -13,6 +13,9 @@ async function bootstrap() {
     bufferLogs: true,
   });
 
+  // Room for a spreadsheet import of up to PRODUCT_IMPORT_MAX_ROWS products.
+  app.useBodyParser('json', { limit: '2mb' });
+
   const logger = app.get(Logger);
   app.useLogger(logger);
 

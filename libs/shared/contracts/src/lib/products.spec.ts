@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   createProductRequestSchema,
   moneySchema,
+  parseUnit,
+  productImportRowSchema,
   quantitySchema,
   updateProductRequestSchema,
 } from './products';
@@ -112,5 +114,53 @@ describe('updateProductRequestSchema', () => {
       startingStock: '99',
     });
     expect(product).not.toHaveProperty('startingStock');
+  });
+});
+
+describe('parseUnit', () => {
+  it.each([
+    ['pcs', 'pcs'],
+    [' Kg ', 'kg'],
+    ['Litres', 'l'],
+    ['Pieces (pcs)', 'pcs'],
+    ['Kilograms (kg)', 'kg'],
+    ['nos', 'pcs'],
+  ])('reads %j as %s', (text, unit) => {
+    expect(parseUnit(text)).toBe(unit);
+  });
+
+  it('does not guess unknown units', () => {
+    expect(parseUnit('bundle')).toBeUndefined();
+  });
+});
+
+describe('productImportRowSchema', () => {
+  it('accepts a row and keeps its row number', () => {
+    expect(
+      productImportRowSchema.parse({ ...valid, row: 5, stock: '3' }),
+    ).toMatchObject({ row: 5, unit: 'pcs', stock: '3.000' });
+  });
+
+  it('reports the same rules as the product form', () => {
+    const result = productImportRowSchema.safeParse({
+      ...valid,
+      row: 2,
+      sellingPrice: '2000',
+      stock: '1.5',
+    });
+    expect(result.success).toBe(false);
+    expect(result.error?.issues.map((issue) => issue.path.join('.'))).toEqual([
+      'sellingPrice',
+      'stock',
+    ]);
+  });
+
+  it('explains a bad product ID', () => {
+    const result = productImportRowSchema.safeParse({
+      ...valid,
+      row: 2,
+      id: 'abc',
+    });
+    expect(result.error?.issues[0]?.message).toMatch(/Product ID is not valid/);
   });
 });

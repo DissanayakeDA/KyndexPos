@@ -2,6 +2,8 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
+  HttpStatus,
   Param,
   ParseUUIDPipe,
   Post,
@@ -11,6 +13,10 @@ import {
 import {
   type CreateProductRequest,
   createProductRequestSchema,
+  type ExportProductsQuery,
+  exportProductsQuerySchema,
+  type ImportProductsRequest,
+  importProductsRequestSchema,
   type ListProductsQuery,
   listProductsQuerySchema,
   type UpdateProductRequest,
@@ -20,12 +26,16 @@ import { type RequestMeta, ReqMeta } from '../../common/http/request-meta';
 import { ZodValidationPipe } from '../../common/validation/zod-validation.pipe';
 import { CurrentPrincipal, RequirePermissions } from '../auth/decorators';
 import type { Principal } from '../auth/principal';
+import { ProductImportService } from './product-import.service';
 import { ProductsService } from './products.service';
 
 /** The product catalogue. Shop staff see their own shop; super admins every shop. */
 @Controller('products')
 export class ProductsController {
-  constructor(private readonly products: ProductsService) {}
+  constructor(
+    private readonly products: ProductsService,
+    private readonly importer: ProductImportService,
+  ) {}
 
   @Get()
   @RequirePermissions('products:read')
@@ -35,6 +45,30 @@ export class ProductsController {
     query: ListProductsQuery,
   ) {
     return this.products.list(principal, query);
+  }
+
+  /** Declared before `:id`, which would otherwise match "export". */
+  @Get('export')
+  @RequirePermissions('products:read')
+  export(
+    @CurrentPrincipal() principal: Principal,
+    @Query(new ZodValidationPipe(exportProductsQuerySchema))
+    query: ExportProductsQuery,
+  ) {
+    return this.products.export(principal, query);
+  }
+
+  /** Checks (`dryRun`) or saves spreadsheet rows. Nothing is saved if any row has a problem. */
+  @Post('import')
+  @RequirePermissions('products:manage')
+  @HttpCode(HttpStatus.OK)
+  import(
+    @CurrentPrincipal() principal: Principal,
+    @Body(new ZodValidationPipe(importProductsRequestSchema))
+    body: ImportProductsRequest,
+    @ReqMeta() meta: RequestMeta,
+  ) {
+    return this.importer.import(principal, body, meta);
   }
 
   @Get(':id')
