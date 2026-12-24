@@ -2,8 +2,10 @@
 
 import {
   IconBuildingStore,
+  IconCategory,
   IconLayoutGrid,
   IconListDetails,
+  IconPackage,
   IconUserCircle,
   IconUsers,
 } from '@tabler/icons-react';
@@ -13,6 +15,8 @@ import type { NavIcon } from '../lib/navigation';
 
 const ICONS = {
   dashboard: IconLayoutGrid,
+  products: IconPackage,
+  categories: IconCategory,
   staff: IconUsers,
   shops: IconBuildingStore,
   'audit-logs': IconListDetails,

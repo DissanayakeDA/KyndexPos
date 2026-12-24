@@ -156,6 +156,26 @@ export function formatDateTime(value: string | null): string {
   }).format(new Date(value));
 }
 
+const MONEY_FORMAT = new Intl.NumberFormat('en-LK', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+/** Formats an amount from the API (a decimal string) in rupees: "Rs 1,250.00". */
+export function formatMoney(value: string | null): string {
+  if (value === null) return '—';
+  return `Rs ${MONEY_FORMAT.format(Number(value))}`;
+}
+
+const QUANTITY_FORMAT = new Intl.NumberFormat('en-LK', {
+  maximumFractionDigits: 3,
+});
+
+/** Formats a stock quantity without trailing zeros: "12", "2.5". */
+export function formatQuantity(value: string): string {
+  return QUANTITY_FORMAT.format(Number(value));
+}
+
 /** Builds a URL with the given query parameters, dropping empty ones. */
 export function withQuery(
   path: string,

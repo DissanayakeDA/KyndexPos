@@ -3,7 +3,13 @@ import { hasPermissions } from '@kyndex-pos/shared-contracts';
 
 /** Names of the sidebar icons; components/nav-link.tsx maps them to icons. */
 export type NavIcon =
-  'dashboard' | 'staff' | 'shops' | 'audit-logs' | 'account';
+  | 'dashboard'
+  | 'products'
+  | 'categories'
+  | 'staff'
+  | 'shops'
+  | 'audit-logs'
+  | 'account';
 
 export interface NavItem {
   href: string;
@@ -32,6 +38,23 @@ export const NAVIGATION: NavSection[] = [
         label: 'Dashboard',
         icon: 'dashboard',
         permissions: [],
+      },
+    ],
+  },
+  {
+    label: 'Catalogue',
+    items: [
+      {
+        href: '/products',
+        label: 'Products',
+        icon: 'products',
+        permissions: ['products:read'],
+      },
+      {
+        href: '/categories',
+        label: 'Categories',
+        icon: 'categories',
+        permissions: ['products:read'],
       },
     ],
   },

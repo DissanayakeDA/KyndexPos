@@ -131,9 +131,11 @@ describe('navigationFor', () => {
       section.items.map((item) => item.href),
     );
 
-  it('shows a cashier only the dashboard and account', () => {
+  it('shows a cashier the dashboard, catalogue and account', () => {
     expect(hrefs(resolvePermissions('cashier'))).toEqual([
       '/dashboard',
+      '/products',
+      '/categories',
       '/account',
     ]);
   });
@@ -141,6 +143,8 @@ describe('navigationFor', () => {
   it('shows an admin staff but not shops or audit logs', () => {
     expect(hrefs(resolvePermissions('admin'))).toEqual([
       '/dashboard',
+      '/products',
+      '/categories',
       '/users',
       '/account',
     ]);
@@ -149,6 +153,8 @@ describe('navigationFor', () => {
   it('shows a super admin everything', () => {
     expect(hrefs([...ROLE_DEFAULT_PERMISSIONS.super_admin])).toEqual([
       '/dashboard',
+      '/products',
+      '/categories',
       '/users',
       '/shops',
       '/audit-logs',

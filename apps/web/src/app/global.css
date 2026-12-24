@@ -911,6 +911,8 @@ a:hover {
 
 .field {
   display: grid;
+  /* In a grid row, keep label, input and hint together at the top. */
+  align-content: start;
   gap: 6px;
 }
 
@@ -1217,6 +1219,115 @@ a:hover {
 
 .details dd {
   margin: 0;
+}
+
+.details--compact {
+  grid-template-columns: 110px 1fr;
+}
+
+/* ── Catalogue ─────────────────────────────────────────────────────────────── */
+.num,
+.table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.table__sub {
+  margin-top: 2px;
+  font-size: 12px;
+}
+
+.table__actions {
+  width: 1%;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.table__actions form {
+  display: inline;
+}
+
+.table__actions .icon-button + form,
+.table__actions .icon-button + .icon-button {
+  margin-left: 6px;
+}
+
+.icon-button--danger:hover:not(:disabled) {
+  border-color: var(--down-line);
+  background: var(--down-soft);
+  color: var(--down-text);
+}
+
+.icon-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.inline-form {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.inline-form__grow {
+  display: grid;
+  flex: 1;
+  gap: 4px;
+  min-width: 200px;
+}
+
+.form-grid--2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.form-grid--4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+@media (max-width: 760px) {
+  .form-grid--4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .form-grid--2,
+  .form-grid--4 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.form__section {
+  margin-top: 8px;
+  font-size: 15px;
+}
+
+.card__body--divided {
+  border-bottom: 1px solid var(--border);
+}
+
+.product-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
+  align-items: start;
+  gap: 24px;
+}
+
+@media (max-width: 1100px) {
+  .product-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* ── System status page ────────────────────────────────────────────────────── */
