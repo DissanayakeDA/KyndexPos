@@ -13,5 +13,6 @@
  */
 export * from './audit-logs';
 export * from './enums';
+export * from './products';
 export * from './shops';
 export * from './users';
