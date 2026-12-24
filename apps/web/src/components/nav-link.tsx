@@ -1,0 +1,46 @@
+'use client';
+
+import {
+  IconBuildingStore,
+  IconLayoutGrid,
+  IconListDetails,
+  IconUserCircle,
+  IconUsers,
+} from '@tabler/icons-react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import type { NavIcon } from '../lib/navigation';
+
+const ICONS = {
+  dashboard: IconLayoutGrid,
+  staff: IconUsers,
+  shops: IconBuildingStore,
+  'audit-logs': IconListDetails,
+  account: IconUserCircle,
+} satisfies Record<NavIcon, unknown>;
+
+export function NavLink({
+  href,
+  label,
+  icon,
+}: {
+  href: string;
+  label: string;
+  icon: NavIcon;
+}) {
+  const pathname = usePathname();
+  const active = pathname === href || pathname.startsWith(`${href}/`);
+  const Icon = ICONS[icon];
+  return (
+    <Link
+      href={href}
+      className="nav__link"
+      aria-current={active ? 'page' : undefined}
+      // Tooltip for the collapsed sidebar, where only the icon shows.
+      title={label}
+    >
+      <Icon className="nav__icon" size={16} stroke={1.75} aria-hidden="true" />
+      <span className="nav__text">{label}</span>
+    </Link>
+  );
+}

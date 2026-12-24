@@ -2,6 +2,7 @@ packages:
   - 'apps/*'
   - 'libs/*'
   - 'libs/*/*'
+  - 'infra'
 
 onlyBuiltDependencies:
   - esbuild

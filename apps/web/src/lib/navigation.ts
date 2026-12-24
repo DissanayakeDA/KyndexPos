@@ -1,0 +1,83 @@
+import type { CurrentUser, Permission } from '@kyndex-pos/shared-contracts';
+import { hasPermissions } from '@kyndex-pos/shared-contracts';
+
+/** Names of the sidebar icons; components/nav-link.tsx maps them to icons. */
+export type NavIcon =
+  'dashboard' | 'staff' | 'shops' | 'audit-logs' | 'account';
+
+export interface NavItem {
+  href: string;
+  label: string;
+  icon: NavIcon;
+  /** All of these are required to see the item. Empty means every signed-in user. */
+  permissions: Permission[];
+}
+
+export interface NavSection {
+  label: string;
+  items: NavItem[];
+}
+
+/**
+ * The app's navigation. Items are hidden when the user lacks the permissions,
+ * but hiding is only a convenience: every page checks again and the API
+ * enforces the same permissions on every request.
+ */
+export const NAVIGATION: NavSection[] = [
+  {
+    label: 'Overview',
+    items: [
+      {
+        href: '/dashboard',
+        label: 'Dashboard',
+        icon: 'dashboard',
+        permissions: [],
+      },
+    ],
+  },
+  {
+    label: 'Administration',
+    items: [
+      {
+        href: '/users',
+        label: 'Staff',
+        icon: 'staff',
+        permissions: ['users:read'],
+      },
+      {
+        href: '/shops',
+        label: 'Shops',
+        icon: 'shops',
+        permissions: ['shops:read'],
+      },
+      {
+        href: '/audit-logs',
+        label: 'Audit logs',
+        icon: 'audit-logs',
+        permissions: ['audit-logs:read'],
+      },
+    ],
+  },
+  {
+    label: 'You',
+    items: [
+      {
+        href: '/account',
+        label: 'Account',
+        icon: 'account',
+        permissions: [],
+      },
+    ],
+  },
+];
+
+export function navigationFor(
+  user: Pick<CurrentUser, 'permissions'>,
+): NavSection[] {
+  return NAVIGATION.map((section) => ({
+    ...section,
+    items: section.items.filter((item) =>
+      hasPermissions(user.permissions, item.permissions),
+    ),
+  })).filter((section) => section.items.length > 0);
+}
