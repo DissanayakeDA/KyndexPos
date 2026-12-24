@@ -15,7 +15,7 @@ import {
   type UserSummary,
 } from '@kyndex-pos/shared-contracts';
 import { formatBillTime } from '../../../components/receipt';
-import { PaymentBadge } from '../../../components/sales';
+import { PaymentBadge, SaleStatusBadge } from '../../../components/sales';
 import {
   AccessDenied,
   formatMoney,
@@ -113,13 +113,31 @@ export default async function SalesPage({
           <SummaryTile
             label={`Sales · ${range}`}
             value={formatMoney(summary.salesTotal)}
-            sub={`${summary.billCount} ${summary.billCount === 1 ? 'bill' : 'bills'}`}
+            sub={`${summary.billCount} ${summary.billCount === 1 ? 'bill' : 'bills'}${summary.voidCount > 0 ? ', voided bills left out' : ''}`}
+          />
+          <SummaryTile
+            label="Refunds"
+            value={formatMoney(summary.refundTotal)}
+            sub={
+              summary.refundCount === 0 && summary.voidCount === 0
+                ? 'nothing given back'
+                : [
+                    summary.refundCount > 0
+                      ? `${summary.refundCount} ${summary.refundCount === 1 ? 'refund' : 'refunds'}`
+                      : null,
+                    summary.voidCount > 0
+                      ? `${summary.voidCount} ${summary.voidCount === 1 ? 'bill' : 'bills'} voided`
+                      : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')
+            }
           />
           {showProfit ? (
             <SummaryTile
               label="Profit"
               value={formatMoney(summary.profit)}
-              sub={`after ${formatMoney(summary.discountTotal)} discounts and ${formatMoney(summary.roundOffTotal)} waived`}
+              sub={`after refunds, ${formatMoney(summary.discountTotal)} discounts and ${formatMoney(summary.roundOffTotal)} waived`}
             />
           ) : (
             <SummaryTile
@@ -140,12 +158,16 @@ export default async function SalesPage({
                 toCents(summary.cashTotal) + toCents(summary.cardTotal),
               ),
             )}
-            sub={`${formatMoney(summary.cashTotal)} cash · ${formatMoney(summary.cardTotal)} card`}
+            sub={`${formatMoney(summary.cashTotal)} cash · ${formatMoney(summary.cardTotal)} card${summary.refundCount > 0 ? ', less refunds' : ''}`}
           />
           <SummaryTile
             label="On credit"
             value={formatMoney(summary.creditTotal)}
-            sub="left owing by customers"
+            sub={
+              summary.refundCount > 0
+                ? 'left owing by customers, less refunds'
+                : 'left owing by customers'
+            }
           />
         </div>
 
@@ -196,6 +218,16 @@ export default async function SalesPage({
               <option value="">Retail and wholesale</option>
               <option value="retail">Retail</option>
               <option value="wholesale">Wholesale</option>
+            </select>
+            <select
+              className="select"
+              name="status"
+              defaultValue={query.status ?? ''}
+              aria-label="Status"
+            >
+              <option value="">All bills</option>
+              <option value="refunded">With refunds</option>
+              <option value="voided">Voided</option>
             </select>
             {cashiers.length > 0 ? (
               <select
@@ -264,11 +296,16 @@ export default async function SalesPage({
                           <Link href={href} className="table__primary row-link">
                             {formatBillNumber(sale.number)}
                           </Link>
-                          {sale.priceTier === 'wholesale' ? (
-                            <div className="table__sub">
-                              <span className="badge badge--accent">
-                                {PRICE_TIER_LABELS.wholesale}
-                              </span>
+                          {sale.priceTier === 'wholesale' ||
+                          sale.voidedAt ||
+                          toCents(sale.refundedTotal) > 0 ? (
+                            <div className="table__sub row" style={{ gap: 4 }}>
+                              {sale.priceTier === 'wholesale' ? (
+                                <span className="badge badge--accent">
+                                  {PRICE_TIER_LABELS.wholesale}
+                                </span>
+                              ) : null}
+                              <SaleStatusBadge sale={sale} />
                             </div>
                           ) : null}
                         </td>
@@ -299,7 +336,14 @@ export default async function SalesPage({
                           ) : null}
                         </td>
                         <td className="num table__primary">
-                          {formatMoney(sale.total)}
+                          <span className={sale.voidedAt ? 'sale-voided' : ''}>
+                            {formatMoney(sale.total)}
+                          </span>
+                          {!sale.voidedAt && toCents(sale.refundedTotal) > 0 ? (
+                            <div className="table__sub change--out">
+                              −{formatMoney(sale.refundedTotal)} refunded
+                            </div>
+                          ) : null}
                         </td>
                         <td className="num">
                           {toCents(sale.creditAmount) > 0 ? (
@@ -311,7 +355,19 @@ export default async function SalesPage({
                           )}
                         </td>
                         {showProfit ? (
-                          <td className="num">{formatMoney(sale.profit)}</td>
+                          <td className="num">
+                            <span
+                              className={sale.voidedAt ? 'sale-voided' : ''}
+                            >
+                              {formatMoney(sale.profit)}
+                            </span>
+                            {!sale.voidedAt &&
+                            toCents(sale.refundedTotal) > 0 ? (
+                              <div className="muted table__sub">
+                                before refunds
+                              </div>
+                            ) : null}
+                          </td>
                         ) : null}
                       </tr>
                     );
@@ -333,6 +389,7 @@ export default async function SalesPage({
                 cashierId: query.cashierId,
                 customerId: query.customerId,
                 number: query.number,
+                status: query.status,
                 page,
               })
             }

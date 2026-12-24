@@ -1,27 +1,51 @@
+import { IconArrowBackUp, IconBan } from '@tabler/icons-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
 import {
   formatBillNumber,
+  formatReturnNumber,
   PRICE_TIER_LABELS,
-  type SaleDetail,
+  profitAfterReturns,
+  SALE_RETURN_KIND_LABELS,
+  type SaleReturn,
+  sumMoney,
   toCents,
+  toThousandths,
 } from '@kyndex-pos/shared-contracts';
 import {
   formatBillTime,
   Receipt,
   savedAgainstMrp,
 } from '../../../../components/receipt';
-import { PaymentBadge } from '../../../../components/sales';
+import {
+  hasItemsToReturn,
+  PaymentBadge,
+  SaleStatusBadge,
+  voidableToday,
+} from '../../../../components/sales';
 import {
   AccessDenied,
+  Alert,
   formatMoney,
   formatQuantity,
   PageHeader,
 } from '../../../../components/ui';
-import { apiFetch, ApiRequestError } from '../../../../lib/api/client';
 import { can, getCurrentUser } from '../../../../lib/auth/session';
-import { ReprintButton } from './reprint-button';
+import { loadSale } from './load';
+import { ReprintButton, ReturnSlipButton } from './reprint-button';
+
+/** How a return went back: "Cash Rs 100.00 · Card Rs 200.00". */
+function returnSplit(back: SaleReturn): string {
+  return [
+    toCents(back.cashBack) > 0 ? `Cash ${formatMoney(back.cashBack)}` : null,
+    toCents(back.cardBack) > 0 ? `Card ${formatMoney(back.cardBack)}` : null,
+    toCents(back.creditBack) > 0
+      ? `Off account ${formatMoney(back.creditBack)}`
+      : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
 
 export const metadata: Metadata = { title: 'Bill' };
 
@@ -33,21 +57,19 @@ export default async function SalePage({
   const user = await getCurrentUser();
   if (!can(user, 'sales:read-own')) return <AccessDenied />;
   const { id } = await params;
-  let sale: SaleDetail;
-  try {
-    sale = await apiFetch<SaleDetail>(
-      `/api/v1/sales/${encodeURIComponent(id)}`,
-    );
-  } catch (error) {
-    if (
-      error instanceof ApiRequestError &&
-      (error.status === 404 || error.status === 400)
-    )
-      notFound();
-    throw error;
-  }
+  const sale = await loadSale(id);
   const showProfit = sale.profit !== null;
   const saved = savedAgainstMrp(sale);
+  const canReturn = can(user, 'sales:void') && user.shop !== null;
+  const hasReturns = sale.returns.length > 0;
+  const voided = sale.returns.find((back) => back.kind === 'void');
+  const restockedCost = sumMoney(
+    sale.returns.map((back) => back.restockedCost ?? '0'),
+  );
+  const profit =
+    sale.costTotal !== null && hasReturns
+      ? profitAfterReturns({ ...sale, costTotal: sale.costTotal })
+      : sale.profit;
 
   return (
     <>
@@ -59,16 +81,44 @@ export default async function SalePage({
             <Link href="/sales" className="button button--secondary">
               Back to sales
             </Link>
+            {canReturn && hasItemsToReturn(sale) ? (
+              <Link
+                href={`/sales/${sale.id}/return`}
+                className="button button--secondary"
+              >
+                <IconArrowBackUp size={16} stroke={1.75} aria-hidden="true" />
+                Refund
+              </Link>
+            ) : null}
+            {canReturn && voidableToday(sale) ? (
+              <Link
+                href={`/sales/${sale.id}/return?kind=void`}
+                className="button button--danger"
+              >
+                <IconBan size={16} stroke={1.75} aria-hidden="true" />
+                Void bill
+              </Link>
+            ) : null}
             <ReprintButton saleId={sale.id} />
           </>
         }
       />
+      {voided ? (
+        <div style={{ marginBottom: 16 }}>
+          <Alert tone="warn">
+            Voided {formatBillTime(voided.createdAt)}
+            {voided.createdBy ? ` by ${voided.createdBy.fullName}` : ''}:{' '}
+            {voided.reason}. {formatMoney(voided.amount)} was given back.
+          </Alert>
+        </div>
+      ) : null}
       <div className="sale-layout">
         <div className="stack">
           <div className="card">
             <div className="card__header">
               <h2>Items</h2>
               <span className="row" style={{ gap: 8 }}>
+                <SaleStatusBadge sale={sale} />
                 {sale.priceTier === 'wholesale' ? (
                   <span className="badge badge--accent">
                     {PRICE_TIER_LABELS.wholesale} prices
@@ -87,6 +137,7 @@ export default async function SalePage({
                     <th className="num">Price</th>
                     <th className="num">Discount</th>
                     <th className="num">Amount</th>
+                    {hasReturns ? <th className="num">Back</th> : null}
                     {showProfit ? <th className="num">Cost</th> : null}
                   </tr>
                 </thead>
@@ -127,6 +178,18 @@ export default async function SalePage({
                       <td className="num table__primary">
                         {formatMoney(line.total)}
                       </td>
+                      {hasReturns ? (
+                        <td className="num">
+                          {toThousandths(line.returnedQuantity) > 0 ? (
+                            <span className="change--out">
+                              {formatQuantity(line.returnedQuantity)}{' '}
+                              {line.unit}
+                            </span>
+                          ) : (
+                            <span className="muted">—</span>
+                          )}
+                        </td>
+                      ) : null}
                       {showProfit ? (
                         <td className="num muted">
                           {formatMoney(line.costTotal)}
@@ -164,7 +227,11 @@ export default async function SalePage({
                   </>
                 ) : null}
                 <dt>Total</dt>
-                <dd className="table__primary">{formatMoney(sale.total)}</dd>
+                <dd
+                  className={`table__primary${sale.voidedAt ? ' sale-voided' : ''}`}
+                >
+                  {formatMoney(sale.total)}
+                </dd>
                 {toCents(sale.paidCash) > 0 ? (
                   <>
                     <dt>Cash</dt>
@@ -210,19 +277,33 @@ export default async function SalePage({
                     <span className="muted">Walk-in</span>
                   )}
                 </dd>
+                {toCents(sale.refundedTotal) > 0 ? (
+                  <>
+                    <dt>{sale.voidedAt ? 'Voided' : 'Refunded'}</dt>
+                    <dd className="change--out">
+                      −{formatMoney(sale.refundedTotal)}
+                    </dd>
+                  </>
+                ) : null}
                 {showProfit ? (
                   <>
                     <dt>Cost of stock</dt>
                     <dd>{formatMoney(sale.costTotal)}</dd>
-                    <dt>Profit</dt>
+                    {toCents(restockedCost) > 0 ? (
+                      <>
+                        <dt>Back to stock</dt>
+                        <dd className="change--in">
+                          −{formatMoney(restockedCost)}
+                        </dd>
+                      </>
+                    ) : null}
+                    <dt>{hasReturns ? 'Profit after returns' : 'Profit'}</dt>
                     <dd
                       className={
-                        toCents(sale.profit ?? '0') < 0
-                          ? 'change--out'
-                          : 'text-ok'
+                        toCents(profit ?? '0') < 0 ? 'change--out' : 'text-ok'
                       }
                     >
-                      <strong>{formatMoney(sale.profit)}</strong>
+                      <strong>{formatMoney(profit)}</strong>
                     </dd>
                   </>
                 ) : null}
@@ -247,6 +328,75 @@ export default async function SalePage({
               </dl>
             </div>
           </div>
+
+          {hasReturns ? (
+            <div className="card">
+              <div className="card__header">
+                <h2>Voids and refunds</h2>
+              </div>
+              <div className="table-wrap">
+                <table className="table">
+                  <thead>
+                    <tr>
+                      <th>No.</th>
+                      <th>When</th>
+                      <th>Items</th>
+                      <th className="num">Given back</th>
+                      <th>
+                        <span className="visually-hidden">Slip</span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {sale.returns.map((back) => (
+                      <tr key={back.id}>
+                        <td>
+                          <span className="table__primary">
+                            {formatReturnNumber(back.number)}
+                          </span>
+                          <div className="muted table__sub">
+                            {SALE_RETURN_KIND_LABELS[back.kind]}
+                          </div>
+                        </td>
+                        <td>
+                          {formatBillTime(back.createdAt)}
+                          {back.createdBy ? (
+                            <div className="muted table__sub">
+                              {back.createdBy.fullName}
+                            </div>
+                          ) : null}
+                        </td>
+                        <td>
+                          {back.items
+                            .map(
+                              (item) =>
+                                `${item.productName} × ${formatQuantity(item.quantity)}${item.restock ? '' : ' (damaged)'}`,
+                            )
+                            .join(', ')}
+                          <div className="muted table__sub">{back.reason}</div>
+                        </td>
+                        <td className="num">
+                          <span className="table__primary">
+                            {formatMoney(back.amount)}
+                          </span>
+                          <div className="muted table__sub">
+                            {returnSplit(back)}
+                          </div>
+                        </td>
+                        <td className="table__actions">
+                          <ReturnSlipButton
+                            sale={sale}
+                            saleReturn={back}
+                            label={formatReturnNumber(back.number)}
+                          />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ) : null}
         </div>
 
         <div className="card">

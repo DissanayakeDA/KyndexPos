@@ -28,6 +28,8 @@ export const AUDIT_ACTIONS = [
   'stock.adjusted',
   'stock.batch_updated',
   'sale.reprinted',
+  'sale.voided',
+  'sale.refunded',
   'customer.created',
   'customer.updated',
   'customer.payment_received',

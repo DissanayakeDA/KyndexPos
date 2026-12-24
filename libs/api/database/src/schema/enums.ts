@@ -7,6 +7,7 @@ import {
   PRICE_TIERS,
   PRODUCT_UNITS,
   ROLES,
+  SALE_RETURN_KINDS,
   SHOP_STATUSES,
   STOCK_ADJUSTMENT_REASONS,
   STOCK_MOVEMENT_TYPES,
@@ -32,6 +33,7 @@ export const customerPaymentMethodEnum = pgEnum(
   'customer_payment_method',
   CUSTOMER_PAYMENT_METHODS,
 );
+export const saleReturnKindEnum = pgEnum('sale_return_kind', SALE_RETURN_KINDS);
 export const customerEntryTypeEnum = pgEnum(
   'customer_entry_type',
   CUSTOMER_ENTRY_TYPES,

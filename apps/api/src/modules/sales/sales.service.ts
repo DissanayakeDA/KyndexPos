@@ -8,11 +8,14 @@ import {
   gt,
   ilike,
   inArray,
+  isNotNull,
+  isNull,
   max,
   or,
-  sql,
   type SQL,
+  sql,
 } from 'drizzle-orm';
+import type { PgColumn } from 'drizzle-orm/pg-core';
 import {
   type Database,
   type DatabaseExecutor,
@@ -36,6 +39,7 @@ import {
   type SalesSummaryQuery,
   type SaleSummary,
   SHOP_TIME_ZONE,
+  shopDate,
   splitPayment,
   tierPrice,
   toCents,
@@ -48,6 +52,7 @@ import type { RequestMeta } from '../../common/http/request-meta';
 import { AuditService } from '../audit/audit.service';
 import { canAccessShop, type Principal } from '../auth/principal';
 import { canSeeCost, escapeLike, readShopFilter } from '../products/shop-scope';
+import { returnedQuantities, saleReturnsOf } from './sale-returns.views';
 import { saleSummaryColumns, toSaleSummary } from './sales.views';
 
 const {
@@ -55,6 +60,7 @@ const {
   customers,
   products,
   saleItems,
+  saleReturns,
   sales,
   shops,
   stockBatches,
@@ -75,23 +81,34 @@ export function canSeeProfit(principal: Principal): boolean {
 
 /** Today's date in the shop's time zone, `YYYY-MM-DD`. */
 export function shopToday(now = new Date()): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: SHOP_TIME_ZONE }).format(
-    now,
-  );
+  return shopDate(now);
 }
 
-/** Bills on these shop-local dates, both inclusive. */
-function createdBetween(from?: string, to?: string): SQL[] {
+/** Rows made on these shop-local dates, both inclusive. */
+function createdBetween(column: PgColumn, from?: string, to?: string): SQL[] {
   const conditions: SQL[] = [];
   if (from)
     conditions.push(
-      sql`${sales.createdAt} >= (${from}::date)::timestamp at time zone ${SHOP_TIME_ZONE}`,
+      sql`${column} >= (${from}::date)::timestamp at time zone ${SHOP_TIME_ZONE}`,
     );
   if (to)
     conditions.push(
-      sql`${sales.createdAt} < (${to}::date + 1)::timestamp at time zone ${SHOP_TIME_ZONE}`,
+      sql`${column} < (${to}::date + 1)::timestamp at time zone ${SHOP_TIME_ZONE}`,
     );
   return conditions;
+}
+
+/** Shop staff see their shop's bills: all of them with `sales:read-all`, else their own. */
+export function canSeeSale(
+  principal: Principal,
+  shopId: string,
+  cashierId: string | null,
+): boolean {
+  if (!canAccessShop(principal, shopId)) return false;
+  return (
+    principal.permissions.has('sales:read-all') ||
+    cashierId === principal.userId
+  );
 }
 
 /** Billing: selling stock from batches, and the bills sold. */
@@ -442,6 +459,9 @@ export class SalesService {
     if (query.customerId)
       conditions.push(eq(sales.customerId, query.customerId));
     if (query.number) conditions.push(eq(sales.number, query.number));
+    if (query.status === 'voided') conditions.push(isNotNull(sales.voidedAt));
+    if (query.status === 'refunded')
+      conditions.push(isNull(sales.voidedAt), gt(sales.refundedTotal, '0'));
     const where = conditions.length ? and(...conditions) : undefined;
     const { limit, offset } = toLimitOffset(query);
 
@@ -462,43 +482,91 @@ export class SalesService {
     };
   }
 
-  /** Takings, discounts, amounts waived and profit over a range of days. */
+  /**
+   * Takings, discounts, amounts waived, refunds and profit over a range of
+   * days. Voided bills are left out; refunds count on the day they were made.
+   */
   async summary(
     principal: Principal,
     query: SalesSummaryQuery,
   ): Promise<SalesSummary> {
     const from = query.from ?? shopToday();
     const to = query.to ?? from;
-    const conditions = this.visibleSales(principal, { ...query, from, to });
-    if (query.customerId)
-      conditions.push(eq(sales.customerId, query.customerId));
-    const [totals] = await this.db
-      .select({
-        billCount: count(),
-        salesTotal: sql<string>`coalesce(sum(${sales.total}), 0)::numeric(14,2)`,
-        discountTotal: sql<string>`coalesce(sum(${sales.discountTotal}), 0)::numeric(14,2)`,
-        roundOffTotal: sql<string>`coalesce(sum(${sales.roundOff}), 0)::numeric(14,2)`,
-        cashTotal: sql<string>`coalesce(sum(${sales.paidCash}), 0)::numeric(14,2)`,
-        cardTotal: sql<string>`coalesce(sum(${sales.paidCard}), 0)::numeric(14,2)`,
-        creditTotal: sql<string>`coalesce(sum(${sales.creditAmount}), 0)::numeric(14,2)`,
-        costTotal: sql<string>`coalesce(sum(${sales.costTotal}), 0)::numeric(14,2)`,
-      })
-      .from(sales)
-      .where(and(...conditions));
+    const billConditions = this.visibleSales(principal, { ...query, from, to });
+    // Returns made in the range, of bills the caller may see.
+    const returnConditions = [
+      ...this.visibleSales(principal, { ...query }),
+      ...createdBetween(saleReturns.createdAt, from, to),
+    ];
+    if (query.customerId) {
+      billConditions.push(eq(sales.customerId, query.customerId));
+      returnConditions.push(eq(sales.customerId, query.customerId));
+    }
+    const sum = (column: PgColumn | SQL, filter?: SQL) =>
+      filter
+        ? sql<string>`coalesce(sum(${column}) filter (where ${filter}), 0)::numeric(14,2)`
+        : sql<string>`coalesce(sum(${column}), 0)::numeric(14,2)`;
+    const isRefund = sql`${saleReturns.kind} = 'refund'`;
+    const isVoid = sql`${saleReturns.kind} = 'void'`;
+    const [[bills], [returns]] = await Promise.all([
+      this.db
+        .select({
+          billCount: count(),
+          salesTotal: sum(sales.total),
+          discountTotal: sum(sales.discountTotal),
+          roundOffTotal: sum(sales.roundOff),
+          cash: sum(sales.paidCash),
+          card: sum(sales.paidCard),
+          credit: sum(sales.creditAmount),
+          cost: sum(sales.costTotal),
+        })
+        .from(sales)
+        .where(and(...billConditions, isNull(sales.voidedAt))),
+      this.db
+        .select({
+          voidCount: sql<number>`(count(*) filter (where ${isVoid}))::int`,
+          refundCount: sql<number>`(count(*) filter (where ${isRefund}))::int`,
+          refundTotal: sum(saleReturns.amount, isRefund),
+          cash: sum(saleReturns.cashBack, isRefund),
+          card: sum(saleReturns.cardBack, isRefund),
+          credit: sum(saleReturns.creditBack, isRefund),
+          restocked: sum(saleReturns.restockedCost, isRefund),
+          // Stock of voided bills that could not go back to the shelves.
+          lost: sum(
+            sql`${saleReturns.costTotal} - ${saleReturns.restockedCost}`,
+            isVoid,
+          ),
+        })
+        .from(saleReturns)
+        .innerJoin(sales, eq(sales.id, saleReturns.saleId))
+        .where(and(...returnConditions)),
+    ]);
+    const net = (taken: string, back: string) =>
+      fromCents(toCents(taken) - toCents(back));
+    const costTotal = fromCents(
+      toCents(bills.cost) - toCents(returns.restocked) + toCents(returns.lost),
+    );
     const showProfit = canSeeProfit(principal);
     return {
       from,
       to,
-      billCount: totals.billCount,
-      salesTotal: totals.salesTotal,
-      discountTotal: totals.discountTotal,
-      roundOffTotal: totals.roundOffTotal,
-      cashTotal: totals.cashTotal,
-      cardTotal: totals.cardTotal,
-      creditTotal: totals.creditTotal,
-      costTotal: showProfit ? totals.costTotal : null,
+      billCount: bills.billCount,
+      salesTotal: bills.salesTotal,
+      discountTotal: bills.discountTotal,
+      roundOffTotal: bills.roundOffTotal,
+      voidCount: returns.voidCount,
+      refundCount: returns.refundCount,
+      refundTotal: returns.refundTotal,
+      cashTotal: net(bills.cash, returns.cash),
+      cardTotal: net(bills.card, returns.card),
+      creditTotal: net(bills.credit, returns.credit),
+      costTotal: showProfit ? costTotal : null,
       profit: showProfit
-        ? fromCents(toCents(totals.salesTotal) - toCents(totals.costTotal))
+        ? fromCents(
+            toCents(bills.salesTotal) -
+              toCents(returns.refundTotal) -
+              toCents(costTotal),
+          )
         : null,
     };
   }
@@ -508,7 +576,7 @@ export class SalesService {
     const [row] = await this.summaryQuery(this.db)
       .where(eq(sales.id, id))
       .limit(1);
-    if (!row || !this.canSee(principal, row.shopId, row.cashierId))
+    if (!row || !canSeeSale(principal, row.shopId, row.cashierId))
       throw ApiError.notFound('Bill not found');
 
     const [extra] = await this.db
@@ -517,8 +585,10 @@ export class SalesService {
         changeDue: sales.changeDue,
         cardReference: sales.cardReference,
         note: sales.note,
+        customerBalance: customers.balance,
       })
       .from(sales)
+      .leftJoin(customers, eq(customers.id, sales.customerId))
       .where(eq(sales.id, id));
     const itemRows = await this.db
       .select()
@@ -536,9 +606,12 @@ export class SalesService {
           .from(stockMovements)
           .innerJoin(stockBatches, eq(stockBatches.id, stockMovements.batchId))
           .where(
-            inArray(
-              stockMovements.saleItemId,
-              itemRows.map((item) => item.id),
+            and(
+              inArray(
+                stockMovements.saleItemId,
+                itemRows.map((item) => item.id),
+              ),
+              eq(stockMovements.type, 'sale'),
             ),
           )
           .orderBy(asc(stockBatches.receivedAt), asc(stockBatches.number))
@@ -546,14 +619,24 @@ export class SalesService {
     const [credit] = await this.db
       .select({ balanceAfter: customerEntries.balanceAfter })
       .from(customerEntries)
-      .where(eq(customerEntries.saleId, id))
+      .where(
+        and(eq(customerEntries.saleId, id), eq(customerEntries.type, 'sale')),
+      )
       .limit(1);
-
     const showProfit = canSeeProfit(principal);
+    const [returned, returns] = await Promise.all([
+      returnedQuantities(
+        this.db,
+        itemRows.map((item) => item.id),
+      ),
+      saleReturnsOf(this.db, id, showProfit),
+    ]);
+
     return {
       ...toSaleSummary(row, showProfit),
       ...extra,
       customerBalanceAfter: credit?.balanceAfter ?? null,
+      returns,
       lines: itemRows.map((item) => ({
         id: item.id,
         lineNo: item.lineNo,
@@ -574,6 +657,7 @@ export class SalesService {
             number: part.number,
             quantity: fromThousandths(-toThousandths(part.quantity)),
           })),
+        returnedQuantity: fromThousandths(returned.get(item.id) ?? 0),
       })),
     };
   }
@@ -620,7 +704,11 @@ export class SalesService {
     principal: Principal,
     query: { shopId?: string; cashierId?: string; from?: string; to?: string },
   ): SQL[] {
-    const conditions: SQL[] = createdBetween(query.from, query.to);
+    const conditions: SQL[] = createdBetween(
+      sales.createdAt,
+      query.from,
+      query.to,
+    );
     const shopId = readShopFilter(principal, query.shopId);
     if (shopId) conditions.push(eq(sales.shopId, shopId));
     if (!principal.permissions.has('sales:read-all'))
@@ -628,18 +716,6 @@ export class SalesService {
     else if (query.cashierId)
       conditions.push(eq(sales.createdBy, query.cashierId));
     return conditions;
-  }
-
-  private canSee(
-    principal: Principal,
-    shopId: string,
-    cashierId: string | null,
-  ): boolean {
-    if (!canAccessShop(principal, shopId)) return false;
-    return (
-      principal.permissions.has('sales:read-all') ||
-      cashierId === principal.userId
-    );
   }
 
   private async lockCustomer(

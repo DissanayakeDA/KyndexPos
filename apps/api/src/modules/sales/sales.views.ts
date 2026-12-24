@@ -33,6 +33,8 @@ export const saleSummaryColumns = {
   creditAmount: sales.creditAmount,
   costTotal: sales.costTotal,
   reprintCount: sales.reprintCount,
+  voidedAt: sales.voidedAt,
+  refundedTotal: sales.refundedTotal,
   createdAt: sales.createdAt,
 };
 
@@ -58,6 +60,8 @@ export interface SaleSummaryRow {
   creditAmount: string;
   costTotal: string;
   reprintCount: number;
+  voidedAt: Date | null;
+  refundedTotal: string;
   createdAt: Date;
 }
 
@@ -96,6 +100,8 @@ export function toSaleSummary(
       ? fromCents(toCents(row.total) - toCents(row.costTotal))
       : null,
     reprintCount: row.reprintCount,
+    voidedAt: row.voidedAt?.toISOString() ?? null,
+    refundedTotal: row.refundedTotal,
     createdAt: row.createdAt.toISOString(),
   };
 }

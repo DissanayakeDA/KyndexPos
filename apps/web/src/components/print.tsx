@@ -25,7 +25,13 @@ export function PrintArea({ children }: { children: ReactNode }) {
     : null;
 }
 
-/** Opens the print dialog once the page has drawn what is to be printed. */
-export function printSoon(): void {
+/**
+ * Opens the print dialog once the page has drawn what is to be printed.
+ * `afterPrint` runs when the dialog closes: use it to take the print area away,
+ * so another print on the same page does not print this one too.
+ */
+export function printSoon(afterPrint?: () => void): void {
+  if (afterPrint)
+    window.addEventListener('afterprint', afterPrint, { once: true });
   requestAnimationFrame(() => requestAnimationFrame(() => window.print()));
 }

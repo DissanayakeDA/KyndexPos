@@ -8,6 +8,7 @@ export * from './lib/money';
 export * from './lib/pagination';
 export * from './lib/products';
 export * from './lib/rbac';
+export * from './lib/returns';
 export * from './lib/sales';
 export * from './lib/shops';
 export * from './lib/stock';

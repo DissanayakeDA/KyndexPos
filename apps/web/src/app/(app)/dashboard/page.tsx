@@ -22,6 +22,7 @@ import {
   ROLE_LABELS,
   type SalesSummary,
   type ShopSummary,
+  toCents,
   type UserSummary,
 } from '@kyndex-pos/shared-contracts';
 import { CardTitle, MetricCard, StatTile } from '../../../components/dashboard';
@@ -166,7 +167,11 @@ export default async function DashboardPage() {
               }
               value={formatMoney(today.salesTotal)}
               href="/sales"
-              footer={`${today.billCount} ${today.billCount === 1 ? 'bill' : 'bills'}`}
+              footer={`${today.billCount} ${today.billCount === 1 ? 'bill' : 'bills'}${
+                toCents(today.refundTotal) > 0
+                  ? ` · ${formatMoney(today.refundTotal)} refunded`
+                  : ''
+              }${today.voidCount > 0 ? ` · ${today.voidCount} voided` : ''}`}
             />
             {today.profit !== null ? (
               <MetricCard
@@ -175,7 +180,7 @@ export default async function DashboardPage() {
                 label="Profit today"
                 value={formatMoney(today.profit)}
                 href="/sales"
-                footer="after discounts and amounts waived"
+                footer="after refunds, discounts and amounts waived"
               />
             ) : null}
             <MetricCard

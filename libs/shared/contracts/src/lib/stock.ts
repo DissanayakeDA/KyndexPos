@@ -27,6 +27,8 @@ export const STOCK_MOVEMENT_TYPES = [
   'adjustment',
   /** Sold on a bill. */
   'sale',
+  /** Given back by a void or refund, to the batch it was sold from. */
+  'return',
 ] as const;
 export type StockMovementType = (typeof STOCK_MOVEMENT_TYPES)[number];
 
@@ -35,6 +37,7 @@ export const STOCK_MOVEMENT_LABELS: Record<StockMovementType, string> = {
   received: 'Received',
   adjustment: 'Adjustment',
   sale: 'Sold',
+  return: 'Returned',
 };
 
 /** Why stock was adjusted. */
@@ -247,7 +250,7 @@ export interface StockMovement {
   batch: { id: string; number: number; code: string | null };
   type: StockMovementType;
   reason: StockAdjustmentReason | null;
-  /** The bill, for stock sold. */
+  /** The bill, for stock sold or returned. */
   sale: { id: string; number: number } | null;
   /** Signed: positive added stock, negative removed it. */
   quantity: string;

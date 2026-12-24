@@ -9,7 +9,9 @@ import {
 } from '@nestjs/common';
 import {
   type CreateSaleRequest,
+  type CreateSaleReturnRequest,
   createSaleRequestSchema,
+  createSaleReturnRequestSchema,
   type ListSalesQuery,
   listSalesQuerySchema,
   type SaleCatalogQuery,
@@ -21,6 +23,7 @@ import { type RequestMeta, ReqMeta } from '../../common/http/request-meta';
 import { ZodValidationPipe } from '../../common/validation/zod-validation.pipe';
 import { CurrentPrincipal, RequirePermissions } from '../auth/decorators';
 import type { Principal } from '../auth/principal';
+import { SaleReturnsService } from './sale-returns.service';
 import { SalesService } from './sales.service';
 
 /**
@@ -29,7 +32,10 @@ import { SalesService } from './sales.service';
  */
 @Controller('sales')
 export class SalesController {
-  constructor(private readonly sales: SalesService) {}
+  constructor(
+    private readonly sales: SalesService,
+    private readonly returns: SaleReturnsService,
+  ) {}
 
   /** Products for the till, by name or barcode, with their stock on hand. */
   @Get('catalog')
@@ -90,5 +96,21 @@ export class SalesController {
     @ReqMeta() meta: RequestMeta,
   ) {
     return this.sales.reprint(principal, id, meta);
+  }
+
+  /**
+   * Voids the bill or refunds items of it. Needs `sales:void`, and the bill
+   * must be one the caller may see.
+   */
+  @Post(':id/returns')
+  @RequirePermissions('sales:void', 'sales:read-own')
+  createReturn(
+    @CurrentPrincipal() principal: Principal,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(createSaleReturnRequestSchema))
+    body: CreateSaleReturnRequest,
+    @ReqMeta() meta: RequestMeta,
+  ) {
+    return this.returns.create(principal, id, body, meta);
   }
 }
