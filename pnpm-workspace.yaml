@@ -6,3 +6,8 @@ packages:
 
 onlyBuiltDependencies:
   - esbuild
+
+# Patched transitive dependencies of exceljs (GHSA-2756-j7rr-9464, GHSA-w5hq-g745-h8pq).
+overrides:
+  exceljs>unzipper: ^0.12.5
+  exceljs>uuid: ^11.1.1
