@@ -12,6 +12,7 @@ import { AuthModule } from '../modules/auth/auth.module';
 import { JwtAuthGuard } from '../modules/auth/guards/jwt-auth.guard';
 import { PermissionsGuard } from '../modules/auth/guards/permissions.guard';
 import { HealthModule } from '../modules/health/health.module';
+import { ProductsModule } from '../modules/products/products.module';
 import { ShopsModule } from '../modules/shops/shops.module';
 import { UsersModule } from '../modules/users/users.module';
 
@@ -46,6 +47,7 @@ import { UsersModule } from '../modules/users/users.module';
     AuthModule,
     UsersModule,
     ShopsModule,
+    ProductsModule,
     HealthModule,
   ],
   providers: [

@@ -18,6 +18,11 @@ export const AUDIT_ACTIONS = [
   'shop.updated',
   'shop.suspended',
   'shop.reactivated',
+  'product.created',
+  'product.updated',
+  'category.created',
+  'category.updated',
+  'category.deleted',
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 

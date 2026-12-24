@@ -1,3 +1,5 @@
+import { HttpStatus } from '@nestjs/common';
+import type { ApiErrorCode } from '@kyndex-pos/shared-contracts';
 import { ApiError } from './api-error';
 
 interface PgError {
@@ -20,6 +22,15 @@ function pgErrorOf(error: unknown): PgError | null {
   return null;
 }
 
+/** A conflict tied to one field, so forms can show it next to that field. */
+function fieldConflict(
+  code: ApiErrorCode,
+  path: string,
+  message: string,
+): ApiError {
+  return new ApiError(HttpStatus.CONFLICT, code, message, [{ path, message }]);
+}
+
 const UNIQUE_CONSTRAINT_ERRORS: Record<string, () => ApiError> = {
   users_email_key: () =>
     ApiError.conflict(
@@ -30,6 +41,18 @@ const UNIQUE_CONSTRAINT_ERRORS: Record<string, () => ApiError> = {
     ApiError.conflict('USER_USERNAME_TAKEN', 'This username is already taken'),
   shops_slug_key: () =>
     ApiError.conflict('SHOP_SLUG_TAKEN', 'This shop code is already taken'),
+  products_shop_barcode_key: () =>
+    fieldConflict(
+      'PRODUCT_BARCODE_TAKEN',
+      'barcode',
+      'Another product in this shop already has this barcode',
+    ),
+  product_categories_shop_name_key: () =>
+    fieldConflict(
+      'CATEGORY_NAME_TAKEN',
+      'name',
+      'This shop already has a category with this name',
+    ),
 };
 
 /** Maps known Postgres constraint violations to API errors. Anything else is returned unchanged. */

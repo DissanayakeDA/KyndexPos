@@ -8,6 +8,13 @@
       "when": 1798054582624,
       "tag": "0000_auth_rbac",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798097813392,
+      "tag": "0001_products",
+      "breakpoints": true
     }
   ]
 }
