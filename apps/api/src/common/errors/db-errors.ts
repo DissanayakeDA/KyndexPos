@@ -47,6 +47,12 @@ const UNIQUE_CONSTRAINT_ERRORS: Record<string, () => ApiError> = {
       'barcode',
       'Another product in this shop already has this barcode',
     ),
+  customers_shop_phone_key: () =>
+    fieldConflict(
+      'CUSTOMER_PHONE_TAKEN',
+      'phone',
+      'Another customer in this shop already has this phone number',
+    ),
   product_categories_shop_name_key: () =>
     fieldConflict(
       'CATEGORY_NAME_TAKEN',
@@ -69,6 +75,8 @@ const CHECK_CONSTRAINT_ERRORS: Record<string, () => ApiError> = {
     ),
   stock_batches_quantity_on_hand_not_negative: () =>
     fieldInvalid('quantity', 'There is not enough stock in this batch'),
+  customers_balance_not_negative: () =>
+    fieldInvalid('amount', 'The customer would owe less than nothing'),
 };
 
 /** Maps known Postgres constraint violations to API errors. Anything else is returned unchanged. */

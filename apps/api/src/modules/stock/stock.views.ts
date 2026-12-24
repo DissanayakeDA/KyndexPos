@@ -45,6 +45,8 @@ export interface StockMovementRowView {
   batchCode: string | null;
   type: StockMovementType;
   reason: StockAdjustmentReason | null;
+  saleId: string | null;
+  saleNumber: number | null;
   quantity: string;
   balanceAfter: string;
   note: string | null;
@@ -65,6 +67,10 @@ export function toStockMovement(row: StockMovementRowView): StockMovement {
     batch: { id: row.batchId, number: row.batchNumber, code: row.batchCode },
     type: row.type,
     reason: row.reason,
+    sale:
+      row.saleId && row.saleNumber !== null
+        ? { id: row.saleId, number: row.saleNumber }
+        : null,
     quantity: row.quantity,
     balanceAfter: row.balanceAfter,
     note: row.note,
