@@ -1,4 +1,5 @@
 import { asc, eq, inArray, sql } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 import { type DatabaseExecutor, schema } from '@kyndex-pos/api-database';
 import { type SaleReturn, toThousandths } from '@kyndex-pos/shared-contracts';
 
@@ -30,6 +31,7 @@ export async function saleReturnsOf(
   saleId: string,
   showCost: boolean,
 ): Promise<SaleReturn[]> {
+  const approvers = alias(users, 'approver');
   const rows = await db
     .select({
       id: saleReturns.id,
@@ -44,10 +46,13 @@ export async function saleReturnsOf(
       reason: saleReturns.reason,
       createdById: saleReturns.createdBy,
       createdByName: users.fullName,
+      approvedById: saleReturns.approvedBy,
+      approvedByName: approvers.fullName,
       createdAt: saleReturns.createdAt,
     })
     .from(saleReturns)
     .leftJoin(users, eq(users.id, saleReturns.createdBy))
+    .leftJoin(approvers, eq(approvers.id, saleReturns.approvedBy))
     .where(eq(saleReturns.saleId, saleId))
     .orderBy(asc(saleReturns.createdAt), asc(saleReturns.number));
   if (rows.length === 0) return [];
@@ -91,6 +96,10 @@ export async function saleReturnsOf(
     createdBy:
       row.createdById && row.createdByName
         ? { id: row.createdById, fullName: row.createdByName }
+        : null,
+    approvedBy:
+      row.approvedById && row.approvedByName
+        ? { id: row.approvedById, fullName: row.approvedByName }
         : null,
     createdAt: row.createdAt.toISOString(),
     items: items

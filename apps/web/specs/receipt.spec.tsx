@@ -15,6 +15,7 @@ const refund: SaleReturn = {
   restockedCost: '150.00',
   reason: 'Wrong size',
   createdBy: { id: 'u1', fullName: 'Amaya' },
+  approvedBy: null,
   createdAt: '2026-12-25T05:00:00.000Z',
   items: [
     {
@@ -90,6 +91,20 @@ describe('ReturnSlip', () => {
     expect(screen.getByText('Reason: Wrong size')).toBeTruthy();
     expect(screen.queryByText('DUPLICATE')).toBeNull();
     expect(screen.queryByText('Round off kept')).toBeNull();
+    expect(screen.queryByText(/Approved by/)).toBeNull();
+  });
+
+  it('names the admin who approved it', () => {
+    render(
+      <ReturnSlip
+        sale={sale}
+        saleReturn={{
+          ...refund,
+          approvedBy: { id: 'a1', fullName: 'Kasun Perera' },
+        }}
+      />,
+    );
+    expect(screen.getByText('Approved by: Kasun Perera')).toBeTruthy();
   });
 
   it('marks copies DUPLICATE', () => {

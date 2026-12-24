@@ -2243,6 +2243,26 @@ textarea.input {
   color: var(--muted);
 }
 
+.return-approval {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-muted);
+}
+
+.return-approval legend {
+  padding: 0 4px;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.return-approval__pin {
+  letter-spacing: 0.3em;
+}
+
 .return-summary__total {
   font-size: 20px;
   font-weight: 700;

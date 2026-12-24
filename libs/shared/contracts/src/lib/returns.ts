@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { approvalSchema } from './approvals';
 import { fromCents, toCents, toThousandths } from './money';
 import { moneySchema, type ProductUnit, quantitySchema } from './products';
 import { MAX_SALE_LINES } from './sales';
@@ -236,6 +237,11 @@ export const createSaleReturnRequestSchema = z
       .max(MAX_SALE_LINES),
     /** The amount the screen showed. The return is refused if it differs. */
     expectedAmount: moneySchema('the amount'),
+    /**
+     * An admin's approval, for cashiers who may not void or refund on their
+     * own. Ignored for those who may.
+     */
+    approval: approvalSchema.optional(),
   })
   .superRefine((request, ctx) => {
     const seen = new Set<string>();
@@ -286,6 +292,8 @@ export interface SaleReturn {
   restockedCost: string | null;
   reason: string;
   createdBy: { id: string; fullName: string } | null;
+  /** The admin who approved it with their PIN, when a cashier made it. */
+  approvedBy: { id: string; fullName: string } | null;
   createdAt: string;
   items: SaleReturnItem[];
 }

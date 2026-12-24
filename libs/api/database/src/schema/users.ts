@@ -3,6 +3,7 @@ import {
   type AnyPgColumn,
   check,
   index,
+  integer,
   pgTable,
   primaryKey,
   text,
@@ -74,6 +75,31 @@ export const userPermissions = pgTable(
       .defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.userId, t.permission] })],
+);
+
+/**
+ * Approval PINs of shop admins, for approving voids and refunds at the till.
+ * Kept apart from `users` so the hash is never picked up with a user row.
+ */
+export const approvalPins = pgTable(
+  'approval_pins',
+  {
+    userId: uuid()
+      .primaryKey()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    /** scrypt, with its own salt and settings: never the PIN itself. */
+    pinHash: text().notNull(),
+    setAt: timestamp({ withTimezone: true, mode: 'date' })
+      .notNull()
+      .defaultNow(),
+    /** Wrong PINs in a row since it was last used or changed. */
+    failures: integer().notNull().default(0),
+    lockedUntil: timestamp({ withTimezone: true, mode: 'date' }),
+    lastUsedAt: timestamp({ withTimezone: true, mode: 'date' }),
+  },
+  (t) => [
+    check('approval_pins_failures_not_negative', sql`${t.failures} >= 0`),
+  ],
 );
 
 export type UserRow = typeof users.$inferSelect;

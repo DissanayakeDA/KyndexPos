@@ -8,6 +8,7 @@ import {
 } from '@kyndex-pos/api-database';
 import {
   allowsFractions,
+  type Approver,
   type CreateSaleReturnRequest,
   formatBillNumber,
   formatReturnNumber,
@@ -24,6 +25,7 @@ import {
 import { ApiError } from '../../common/errors/api-error';
 import { mapDatabaseError } from '../../common/errors/db-errors';
 import type { RequestMeta } from '../../common/http/request-meta';
+import { ApprovalsService } from '../approvals/approvals.service';
 import { AuditService } from '../audit/audit.service';
 import type { Principal } from '../auth/principal';
 import {
@@ -59,6 +61,7 @@ export class SaleReturnsService {
     @InjectDatabase() private readonly db: Database,
     private readonly audit: AuditService,
     private readonly sales: SalesService,
+    private readonly approvals: ApprovalsService,
   ) {}
 
   /**
@@ -80,6 +83,33 @@ export class SaleReturnsService {
         'FORBIDDEN',
         'Voids and refunds are done at the shop. Sign in with a shop account.',
       );
+
+    // Cashiers who may not void or refund on their own need an admin's PIN.
+    // Checked first and on its own, so wrong PINs count even if the return
+    // is refused afterwards.
+    let approver: Approver | null = null;
+    if (!principal.permissions.has('sales:void')) {
+      if (!principal.permissions.has('sales:create'))
+        throw ApiError.forbidden(
+          'FORBIDDEN',
+          'You do not have access to voids and refunds',
+        );
+      if (!input.approval)
+        throw ApiError.forbidden(
+          'APPROVAL_REQUIRED',
+          'An admin must approve this with their PIN',
+        );
+      approver = await this.approvals.verify(
+        principal,
+        input.approval,
+        {
+          action: input.kind === 'void' ? 'sale.voided' : 'sale.refunded',
+          targetType: 'sale',
+          targetId: saleId,
+        },
+        meta,
+      );
+    }
 
     try {
       await this.db.transaction(async (tx) => {
@@ -306,6 +336,7 @@ export class SaleReturnsService {
             restockedCost: fromCents(restockedCost),
             reason: input.reason,
             createdBy: principal.userId,
+            approvedBy: approver?.id ?? null,
           })
           .returning({ id: saleReturns.id });
         await tx.insert(saleReturnItems).values(
@@ -386,6 +417,9 @@ export class SaleReturnsService {
                 restock: item.restock,
               })),
               reason: input.reason,
+              ...(approver
+                ? { approvedBy: approver.id, approverName: approver.fullName }
+                : {}),
             },
             meta,
           },

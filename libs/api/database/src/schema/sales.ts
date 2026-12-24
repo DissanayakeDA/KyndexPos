@@ -222,6 +222,8 @@ export const saleReturns = pgTable(
     restockedCost: money().notNull(),
     reason: text().notNull(),
     createdBy: uuid().references(() => users.id, { onDelete: 'set null' }),
+    /** The admin who approved it with their PIN, when a cashier made it. */
+    approvedBy: uuid().references(() => users.id, { onDelete: 'set null' }),
     createdAt: timestamp({ withTimezone: true, mode: 'date' })
       .notNull()
       .defaultNow(),

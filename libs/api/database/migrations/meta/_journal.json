@@ -36,6 +36,13 @@
       "when": 1798146029462,
       "tag": "0004_sale_returns",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798148212043,
+      "tag": "0005_approval_pins",
+      "breakpoints": true
     }
   ]
 }

@@ -20,6 +20,7 @@ import {
 import {
   hasItemsToReturn,
   PaymentBadge,
+  returnAccess,
   SaleStatusBadge,
   voidableToday,
 } from '../../../../components/sales';
@@ -60,7 +61,8 @@ export default async function SalePage({
   const sale = await loadSale(id);
   const showProfit = sale.profit !== null;
   const saved = savedAgainstMrp(sale);
-  const canReturn = can(user, 'sales:void') && user.shop !== null;
+  // Cashiers can start one too: an admin approves it with their PIN.
+  const canReturn = returnAccess(user) !== null;
   const hasReturns = sale.returns.length > 0;
   const voided = sale.returns.find((back) => back.kind === 'void');
   const restockedCost = sumMoney(
@@ -363,6 +365,9 @@ export default async function SalePage({
                           {back.createdBy ? (
                             <div className="muted table__sub">
                               {back.createdBy.fullName}
+                              {back.approvedBy
+                                ? `, approved by ${back.approvedBy.fullName}`
+                                : ''}
                             </div>
                           ) : null}
                         </td>

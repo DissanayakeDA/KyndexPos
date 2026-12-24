@@ -234,6 +234,9 @@ export function ReturnSlip({
         {saleReturn.createdBy ? (
           <div>By: {saleReturn.createdBy.fullName}</div>
         ) : null}
+        {saleReturn.approvedBy ? (
+          <div>Approved by: {saleReturn.approvedBy.fullName}</div>
+        ) : null}
         {sale.customer ? (
           <div>
             Customer: {sale.customer.name}

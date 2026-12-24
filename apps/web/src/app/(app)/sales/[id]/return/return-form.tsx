@@ -2,8 +2,9 @@
 
 import { IconPrinter } from '@tabler/icons-react';
 import Link from 'next/link';
-import { type FormEvent, useState, useTransition } from 'react';
+import { type FormEvent, useRef, useState, useTransition } from 'react';
 import {
+  type Approver,
   formatBillNumber,
   formatReturnNumber,
   fromCents,
@@ -75,11 +76,19 @@ function newest(returns: readonly SaleReturn[]): SaleReturn | undefined {
 export function ReturnForm({
   sale,
   kind,
+  approvers,
 }: {
   sale: SaleDetail;
   kind: SaleReturnKind;
+  /** Admins who can approve, when the user needs approval. Null otherwise. */
+  approvers: Approver[] | null;
 }) {
   const isVoid = kind === 'void';
+  const [approverId, setApproverId] = useState(() =>
+    approvers?.length === 1 ? (approvers[0]?.id ?? '') : '',
+  );
+  const [pin, setPin] = useState('');
+  const pinRef = useRef<HTMLInputElement>(null);
   const [clientRef] = useState(() => crypto.randomUUID());
   const [rows, setRows] = useState<Record<string, RowState>>(() =>
     Object.fromEntries(
@@ -161,11 +170,25 @@ export function ReturnForm({
       setError('Enter what is coming back');
       return;
     }
+    if (approvers) {
+      const missing: Record<string, string> = {};
+      if (!approverId) missing['approval.approverId'] = 'Choose the admin';
+      if (!/^\d{4,6}$/.test(pin))
+        missing['approval.pin'] = 'The admin types their PIN';
+      if (Object.keys(missing).length > 0) {
+        setFieldErrors(missing);
+        setError('An admin must approve this with their PIN');
+        return;
+      }
+    }
     const items = chosen.map(({ line, quantity }) => ({
       saleItemId: line.id,
       quantity,
       restock: rows[line.id]?.restock ?? true,
     }));
+    const approval = approvers ? { approverId, pin } : undefined;
+    // The PIN is used once: never kept on screen after it is sent.
+    setPin('');
     startTransition(async () => {
       const result = await createReturnAction(sale.id, {
         clientRef,
@@ -173,9 +196,11 @@ export function ReturnForm({
         reason,
         items,
         expectedAmount: plan.amount,
+        approval,
       });
       if (!result.ok) {
         setError(result.error);
+        if (result.fieldErrors?.['approval.pin']) pinRef.current?.focus();
         // Item errors come back by position: show them on their rows.
         const mapped: Record<string, string> = {};
         for (const [key, message] of Object.entries(result.fieldErrors ?? {})) {
@@ -470,11 +495,86 @@ export function ReturnForm({
               Give the card part back on the card machine.
             </p>
           ) : null}
+          {approvers ? (
+            <fieldset className="return-approval">
+              <legend>Admin approval</legend>
+              {approvers.length === 0 ? (
+                <Alert tone="warn">
+                  No admin of this shop has an approval PIN yet. An admin sets
+                  one on their Account page.
+                </Alert>
+              ) : (
+                <>
+                  <div className="field">
+                    <label htmlFor="approval-admin">Admin</label>
+                    <select
+                      id="approval-admin"
+                      className="select"
+                      value={approverId}
+                      aria-invalid={
+                        fieldErrors['approval.approverId'] ? true : undefined
+                      }
+                      onChange={(event) => {
+                        setApproverId(event.target.value);
+                        setFieldErrors(
+                          ({ 'approval.approverId': _dropped, ...rest }) =>
+                            rest,
+                        );
+                      }}
+                    >
+                      <option value="">Choose the admin…</option>
+                      {approvers.map((approver) => (
+                        <option key={approver.id} value={approver.id}>
+                          {approver.fullName}
+                        </option>
+                      ))}
+                    </select>
+                    {fieldErrors['approval.approverId'] ? (
+                      <span className="field__error" role="alert">
+                        {fieldErrors['approval.approverId']}
+                      </span>
+                    ) : null}
+                  </div>
+                  <div className="field">
+                    <label htmlFor="approval-pin">Admin PIN</label>
+                    <input
+                      ref={pinRef}
+                      id="approval-pin"
+                      className="input return-approval__pin"
+                      type="password"
+                      inputMode="numeric"
+                      autoComplete="off"
+                      maxLength={6}
+                      value={pin}
+                      aria-invalid={
+                        fieldErrors['approval.pin'] ? true : undefined
+                      }
+                      aria-describedby="approval-pin-hint"
+                      onChange={(event) => {
+                        setPin(event.target.value.replace(/\D/g, ''));
+                        setFieldErrors(
+                          ({ 'approval.pin': _dropped, ...rest }) => rest,
+                        );
+                      }}
+                    />
+                    {fieldErrors['approval.pin'] ? (
+                      <span className="field__error" role="alert">
+                        {fieldErrors['approval.pin']}
+                      </span>
+                    ) : null}
+                    <span id="approval-pin-hint" className="field__hint">
+                      The admin types it. It is checked once and not kept here.
+                    </span>
+                  </div>
+                </>
+              )}
+            </fieldset>
+          ) : null}
           {error ? <Alert tone="error">{error}</Alert> : null}
           <button
             type="submit"
             className={`button button--block ${isVoid ? 'button--danger' : ''}`}
-            disabled={pending || !plan}
+            disabled={pending || !plan || approvers?.length === 0}
           >
             {pending
               ? 'Saving…'
@@ -550,6 +650,12 @@ function ReturnDone({
             ) : null}
             <dt>Reason</dt>
             <dd>{saleReturn.reason}</dd>
+            {saleReturn.approvedBy ? (
+              <>
+                <dt>Approved by</dt>
+                <dd>{saleReturn.approvedBy.fullName}</dd>
+              </>
+            ) : null}
           </dl>
           <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
             <button type="button" className="button" onClick={onPrintAgain}>

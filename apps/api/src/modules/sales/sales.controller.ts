@@ -99,11 +99,11 @@ export class SalesController {
   }
 
   /**
-   * Voids the bill or refunds items of it. Needs `sales:void`, and the bill
-   * must be one the caller may see.
+   * Voids the bill or refunds items of it, on a bill the caller may see. With
+   * `sales:void` on their own; cashiers who bill need an admin's PIN.
    */
   @Post(':id/returns')
-  @RequirePermissions('sales:void', 'sales:read-own')
+  @RequirePermissions('sales:read-own')
   createReturn(
     @CurrentPrincipal() principal: Principal,
     @Param('id', ParseUUIDPipe) id: string,

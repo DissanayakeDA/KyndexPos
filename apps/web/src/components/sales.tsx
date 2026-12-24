@@ -1,6 +1,7 @@
 import {
   PAYMENT_METHOD_LABELS,
   type PaymentMethod,
+  type Permission,
   type SaleSummary,
   shopDate,
   toCents,
@@ -38,6 +39,20 @@ export function SaleStatusBadge({
       {refunded >= toCents(sale.total) ? 'Refunded' : 'Part refunded'}
     </span>
   );
+}
+
+/**
+ * How someone may void or refund: on their own (`sales:void`), with an admin's
+ * PIN (cashiers who bill), or not at all. Needs a shop.
+ */
+export function returnAccess(user: {
+  permissions: readonly Permission[];
+  shop: unknown;
+}): 'own' | 'approval' | null {
+  if (!user.shop || !user.permissions.includes('sales:read-own')) return null;
+  if (user.permissions.includes('sales:void')) return 'own';
+  if (user.permissions.includes('sales:create')) return 'approval';
+  return null;
 }
 
 /** Bills can be voided on their own day only, and only if nothing was given back. */

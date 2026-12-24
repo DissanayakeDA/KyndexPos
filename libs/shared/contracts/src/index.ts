@@ -1,4 +1,5 @@
 export * from './lib/api';
+export * from './lib/approvals';
 export * from './lib/audit';
 export * from './lib/auth';
 export * from './lib/customers';
