@@ -18,6 +18,8 @@ async function bootstrap() {
 
   const config = app.get<ConfigService<Env, true>>(ConfigService);
 
+  // Which proxies may set X-Forwarded-For (client IP for rate limits and audit logs).
+  app.set('trust proxy', config.get('TRUST_PROXY', { infer: true }));
   app.use(helmet());
   app.enableCors({
     origin: config.get('CORS_ORIGINS', { infer: true }),
