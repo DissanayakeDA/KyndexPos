@@ -8,10 +8,30 @@
     "tags": [
       "scope:web",
       "type:app"
-    ]
+    ],
+    "targets": {
+      "build": {
+        "options": {
+          "env": {
+            "NODE_ENV": "production"
+          }
+        }
+      },
+      "dev": {
+        "options": {
+          "command": "next dev --port 3000"
+        }
+      },
+      "start": {
+        "options": {
+          "command": "next start --port 3000"
+        }
+      }
+    }
   },
   "dependencies": {
     "@kyndex-pos/shared-contracts": "workspace:*",
+    "@tabler/icons-react": "^3.61.0",
     "next": "~16.4.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
