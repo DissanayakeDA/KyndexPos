@@ -29,6 +29,20 @@
       "when": 1798115490951,
       "tag": "0003_sales_and_customers",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798146029462,
+      "tag": "0004_sale_returns",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798148212043,
+      "tag": "0005_approval_pins",
+      "breakpoints": true
     }
   ]
 }

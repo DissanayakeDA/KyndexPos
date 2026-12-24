@@ -3,9 +3,9 @@
 import { IconPrinter } from '@tabler/icons-react';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
-import type { SaleDetail } from '@kyndex-pos/shared-contracts';
+import type { SaleDetail, SaleReturn } from '@kyndex-pos/shared-contracts';
 import { PrintArea, printSoon } from '../../../../components/print';
-import { Receipt } from '../../../../components/receipt';
+import { Receipt, ReturnSlip } from '../../../../components/receipt';
 import { reprintSaleAction } from '../../pos/actions';
 
 /** Prints the bill again, marked DUPLICATE, and records that it was reprinted. */
@@ -27,7 +27,7 @@ export function ReprintButton({ saleId }: { saleId: string }) {
       }
       setError(null);
       setCopy({ sale: result.data, printedAt: new Date().toISOString() });
-      printSoon();
+      printSoon(() => setCopy(null));
       router.refresh();
     });
 
@@ -50,6 +50,46 @@ export function ReprintButton({ saleId }: { saleId: string }) {
       {copy ? (
         <PrintArea>
           <Receipt sale={copy.sale} duplicate printedAt={copy.printedAt} />
+        </PrintArea>
+      ) : null}
+    </>
+  );
+}
+
+/** Prints a void or refund slip again, marked DUPLICATE. */
+export function ReturnSlipButton({
+  sale,
+  saleReturn,
+  label,
+}: {
+  sale: SaleDetail;
+  saleReturn: SaleReturn;
+  /** For screen readers: which slip. */
+  label: string;
+}) {
+  const [printedAt, setPrintedAt] = useState<string | null>(null);
+  return (
+    <>
+      <button
+        type="button"
+        className="icon-button"
+        title="Print slip"
+        aria-label={`Print slip ${label}`}
+        onClick={() => {
+          setPrintedAt(new Date().toISOString());
+          printSoon(() => setPrintedAt(null));
+        }}
+      >
+        <IconPrinter size={16} stroke={1.75} aria-hidden="true" />
+      </button>
+      {printedAt ? (
+        <PrintArea>
+          <ReturnSlip
+            sale={sale}
+            saleReturn={saleReturn}
+            duplicate
+            printedAt={printedAt}
+          />
         </PrintArea>
       ) : null}
     </>

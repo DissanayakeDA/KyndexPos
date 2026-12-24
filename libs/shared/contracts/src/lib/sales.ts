@@ -8,6 +8,7 @@ import {
 } from './money';
 import { paginationQuerySchema } from './pagination';
 import { moneySchema, type ProductUnit, quantitySchema } from './products';
+import type { SaleReturn } from './returns';
 import { compareBatchAge, type StockBatch } from './stock';
 
 /*
@@ -22,6 +23,13 @@ import { compareBatchAge, type StockBatch } from './stock';
 
 /** Shops are in Sri Lanka: days and dates are counted there. */
 export const SHOP_TIME_ZONE = 'Asia/Colombo';
+
+/** The shop's date at a moment, `YYYY-MM-DD`. */
+export function shopDate(moment: Date | string = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: SHOP_TIME_ZONE }).format(
+    typeof moment === 'string' ? new Date(moment) : moment,
+  );
+}
 
 /** Retail bills sell at "our price"; wholesale bills at the wholesale price. */
 export const PRICE_TIERS = ['retail', 'wholesale'] as const;
@@ -437,6 +445,8 @@ export const listSalesQuerySchema = paginationQuerySchema.extend({
   customerId: z.uuid().optional(),
   /** Bill number. */
   number: z.coerce.number().int().min(1).optional(),
+  /** Only voided bills, or only bills with something refunded. */
+  status: z.enum(['voided', 'refunded']).optional(),
   shopId: z.uuid().optional(),
 });
 export type ListSalesQuery = z.infer<typeof listSalesQuerySchema>;
@@ -487,6 +497,10 @@ export interface SaleSummary {
   profit: string | null;
   /** Times the bill was printed again after the first print. */
   reprintCount: number;
+  /** Set when the bill was voided. */
+  voidedAt: string | null;
+  /** Given back by voids and refunds. */
+  refundedTotal: string;
   createdAt: string;
 }
 
@@ -506,6 +520,8 @@ export interface SaleLine {
   costTotal: string | null;
   /** The batches the stock came from. */
   batches: { batchId: string; number: number; quantity: string }[];
+  /** Given back by voids and refunds so far. */
+  returnedQuantity: string;
 }
 
 export interface SaleDetail extends SaleSummary {
@@ -516,21 +532,42 @@ export interface SaleDetail extends SaleSummary {
   note: string | null;
   /** What the customer owed after this bill, for credit and partial bills. */
   customerBalanceAfter: string | null;
+  /** What the customer owes now. Null for walk-in bills. */
+  customerBalance: string | null;
+  /** Voids and refunds of the bill, oldest first. */
+  returns: SaleReturn[];
 }
 
+/**
+ * Sales over a range of days. Voided bills are left out. Refunds count on the
+ * day they were made: they come off the cash, card, credit and profit figures.
+ */
 export interface SalesSummary {
   from: string;
   to: string;
+  /** Bills not voided. */
   billCount: number;
   /** Takings: bill totals, after discounts and amounts waived. */
   salesTotal: string;
   discountTotal: string;
   roundOffTotal: string;
+  /** Bills voided in the range. */
+  voidCount: number;
+  refundCount: number;
+  /** Given back by refunds made in the range. */
+  refundTotal: string;
+  /** Cash taken less cash given back. */
   cashTotal: string;
+  /** Card taken less card given back. */
   cardTotal: string;
-  /** Left owing on customers' accounts. */
+  /** Left owing on customers' accounts, less what refunds took off. */
   creditTotal: string;
-  /** Null when the caller may not see costs. */
+  /**
+   * Cost of the stock sold, less stock refunded back to the shelves, plus
+   * stock of voided bills that could not go back. Null when the caller may
+   * not see costs.
+   */
   costTotal: string | null;
+  /** Takings less refunds less cost. */
   profit: string | null;
 }

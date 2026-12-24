@@ -95,12 +95,15 @@ export const CUSTOMER_ENTRY_TYPES = [
   'sale',
   /** A payment of what they owe. */
   'payment',
+  /** Taken off what they owe by a void or refund of a bill. */
+  'refund',
 ] as const;
 export type CustomerEntryType = (typeof CUSTOMER_ENTRY_TYPES)[number];
 
 export const CUSTOMER_ENTRY_LABELS: Record<CustomerEntryType, string> = {
   sale: 'Bill on credit',
   payment: 'Payment',
+  refund: 'Refund',
 };
 
 export const listCustomerEntriesQuerySchema = paginationQuerySchema;
@@ -124,9 +127,10 @@ export interface Customer {
 export interface CustomerEntry {
   id: string;
   type: CustomerEntryType;
-  /** Signed: positive adds to what they owe, negative is a payment. */
+  /** Signed: positive adds to what they owe; negative is a payment or refund. */
   amount: string;
   balanceAfter: string;
+  /** The bill, for bills on credit and refunds. */
   sale: { id: string; number: number } | null;
   method: CustomerPaymentMethod | null;
   note: string | null;

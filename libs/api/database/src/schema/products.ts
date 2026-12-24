@@ -18,7 +18,7 @@ import {
   stockAdjustmentReasonEnum,
   stockMovementTypeEnum,
 } from './enums';
-import { saleItems } from './sales';
+import { saleItems, saleReturns } from './sales';
 import { shops } from './shops';
 import { users } from './users';
 
@@ -173,8 +173,12 @@ export const stockMovements = pgTable(
     type: stockMovementTypeEnum().notNull(),
     /** Set for adjustments only. */
     reason: stockAdjustmentReasonEnum(),
-    /** Set for stock sold only: the bill item it was sold on. */
+    /** Set for stock sold or returned: the bill item it was sold on. */
     saleItemId: uuid().references((): AnyPgColumn => saleItems.id, {
+      onDelete: 'restrict',
+    }),
+    /** Set for stock returned: the void or refund that gave it back. */
+    saleReturnId: uuid().references((): AnyPgColumn => saleReturns.id, {
       onDelete: 'restrict',
     }),
     /** Signed: positive adds stock, negative removes it. */
@@ -194,6 +198,7 @@ export const stockMovements = pgTable(
     index('stock_movements_shop_created_idx').on(t.shopId, t.createdAt),
     index('stock_movements_batch_id_idx').on(t.batchId),
     index('stock_movements_sale_item_id_idx').on(t.saleItemId),
+    index('stock_movements_sale_return_id_idx').on(t.saleReturnId),
     check(
       'stock_movements_reason_for_adjustments',
       // Compared as text: Postgres cannot use an enum value in the transaction that adds it.
@@ -201,7 +206,11 @@ export const stockMovements = pgTable(
     ),
     check(
       'stock_movements_sale_has_item',
-      sql`(${t.type}::text = 'sale') = (${t.saleItemId} is not null)`,
+      sql`(${t.type}::text in ('sale', 'return')) = (${t.saleItemId} is not null)`,
+    ),
+    check(
+      'stock_movements_return_has_return',
+      sql`(${t.type}::text = 'return') = (${t.saleReturnId} is not null and ${t.quantity} > 0)`,
     ),
     check('stock_movements_quantity_not_zero', sql`${t.quantity} <> 0`),
   ],

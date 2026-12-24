@@ -7,6 +7,7 @@ import { DatabaseModule } from '@kyndex-pos/api-database';
 import { throttlerOptions } from '../common/throttling/throttling';
 import { type Env, validateEnv } from '../config/env';
 import { createLoggerConfig } from '../config/logger.config';
+import { ApprovalsModule } from '../modules/approvals/approvals.module';
 import { AuditModule } from '../modules/audit/audit.module';
 import { AuthModule } from '../modules/auth/auth.module';
 import { CustomersModule } from '../modules/customers/customers.module';
@@ -54,6 +55,7 @@ import { UsersModule } from '../modules/users/users.module';
     StockModule,
     CustomersModule,
     SalesModule,
+    ApprovalsModule,
     HealthModule,
   ],
   providers: [
