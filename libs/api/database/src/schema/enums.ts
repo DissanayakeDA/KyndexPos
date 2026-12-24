@@ -1,6 +1,10 @@
 import { pgEnum } from 'drizzle-orm/pg-core';
 import {
   AUDIT_OUTCOMES,
+  CUSTOMER_ENTRY_TYPES,
+  CUSTOMER_PAYMENT_METHODS,
+  PAYMENT_METHODS,
+  PRICE_TIERS,
   PRODUCT_UNITS,
   ROLES,
   SHOP_STATUSES,
@@ -21,4 +25,14 @@ export const stockMovementTypeEnum = pgEnum(
 export const stockAdjustmentReasonEnum = pgEnum(
   'stock_adjustment_reason',
   STOCK_ADJUSTMENT_REASONS,
+);
+export const priceTierEnum = pgEnum('price_tier', PRICE_TIERS);
+export const paymentMethodEnum = pgEnum('payment_method', PAYMENT_METHODS);
+export const customerPaymentMethodEnum = pgEnum(
+  'customer_payment_method',
+  CUSTOMER_PAYMENT_METHODS,
+);
+export const customerEntryTypeEnum = pgEnum(
+  'customer_entry_type',
+  CUSTOMER_ENTRY_TYPES,
 );
