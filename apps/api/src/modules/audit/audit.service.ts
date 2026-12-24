@@ -32,6 +32,21 @@ export interface AuditEntry {
   meta?: RequestMeta;
 }
 
+function toRow(entry: AuditEntry): typeof auditLogs.$inferInsert {
+  return {
+    action: entry.action,
+    outcome: entry.outcome ?? 'success',
+    actorId: entry.actorId ?? null,
+    shopId: entry.shopId ?? null,
+    targetType: entry.targetType ?? null,
+    targetId: entry.targetId ?? null,
+    metadata: entry.metadata ?? {},
+    ip: entry.meta?.ip ?? null,
+    userAgent: entry.meta?.userAgent ?? null,
+    requestId: entry.meta?.requestId ?? null,
+  };
+}
+
 @Injectable()
 export class AuditService {
   private readonly logger = new Logger(AuditService.name);
@@ -46,18 +61,19 @@ export class AuditService {
     entry: AuditEntry,
     executor: DatabaseExecutor = this.db,
   ): Promise<void> {
-    await executor.insert(auditLogs).values({
-      action: entry.action,
-      outcome: entry.outcome ?? 'success',
-      actorId: entry.actorId ?? null,
-      shopId: entry.shopId ?? null,
-      targetType: entry.targetType ?? null,
-      targetId: entry.targetId ?? null,
-      metadata: entry.metadata ?? {},
-      ip: entry.meta?.ip ?? null,
-      userAgent: entry.meta?.userAgent ?? null,
-      requestId: entry.meta?.requestId ?? null,
-    });
+    await executor.insert(auditLogs).values(toRow(entry));
+  }
+
+  /** Records many entries in a few statements, for bulk changes such as imports. */
+  async recordMany(
+    entries: AuditEntry[],
+    executor: DatabaseExecutor = this.db,
+  ): Promise<void> {
+    for (let start = 0; start < entries.length; start += 500) {
+      await executor
+        .insert(auditLogs)
+        .values(entries.slice(start, start + 500).map(toRow));
+    }
   }
 
   /** Like `record`, but never throws. For events that must not block the user (sign-in). */
