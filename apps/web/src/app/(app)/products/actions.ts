@@ -30,6 +30,7 @@ const FIELDS = [
   'retailPrice',
   'sellingPrice',
   'startingStock',
+  'applyPricesToStock',
 ] as const;
 
 /** Turns the form's fields into an API request body. */
@@ -93,7 +94,10 @@ export async function updateProductAction(
 ): Promise<FormState> {
   const values = formValues(formData, FIELDS);
   const { shopId: _shopId, startingStock: _stock, ...body } = toRequest(values);
-  const parsed = updateProductRequestSchema.safeParse(body);
+  const parsed = updateProductRequestSchema.safeParse({
+    ...body,
+    applyPricesToStock: values['applyPricesToStock'] === 'on',
+  });
   if (!parsed.success) {
     return {
       fieldErrors: toFormErrors(zodFieldErrors(parsed.error)),

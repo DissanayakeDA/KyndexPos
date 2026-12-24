@@ -41,6 +41,7 @@ function product(overrides: Partial<ProductSummary> = {}): ProductSummary {
     retailPrice: '1100.00',
     sellingPrice: '1050.50',
     stockQuantity: '12.000',
+    stockPriceRange: { min: '1050.50', max: '1050.50' },
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',
     ...overrides,

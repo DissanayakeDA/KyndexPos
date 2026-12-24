@@ -210,7 +210,20 @@ export default async function ProductsPage({
                       )}
                     </td>
                     {isPlatform ? <td>{product.shop.name}</td> : null}
-                    <td className="num">{formatMoney(product.sellingPrice)}</td>
+                    <td className="num">
+                      {formatMoney(product.sellingPrice)}
+                      {product.stockPriceRange &&
+                      product.stockPriceRange.min !==
+                        product.stockPriceRange.max ? (
+                        <div
+                          className="muted table__sub"
+                          title="Stock on hand is at more than one price"
+                        >
+                          In stock: {formatMoney(product.stockPriceRange.min)} –{' '}
+                          {formatMoney(product.stockPriceRange.max)}
+                        </div>
+                      ) : null}
+                    </td>
                     <td className="num">{formatMoney(product.retailPrice)}</td>
                     <td className="num">
                       {formatMoney(product.wholesalePrice)}

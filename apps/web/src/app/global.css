@@ -1469,3 +1469,50 @@ a:hover {
 .file-input::file-selector-button:hover {
   background: var(--surface-hover);
 }
+
+/* ── Stock ─────────────────────────────────────────────────────────────────── */
+.expiry {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.table tr.is-empty td {
+  color: var(--muted);
+}
+
+.change--in {
+  color: var(--ok-text);
+}
+
+.change--out {
+  color: var(--down-text);
+}
+
+.choice-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.choice-row .checkbox:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.stock-summary {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+textarea.input {
+  height: auto;
+  min-height: 72px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+  resize: vertical;
+  font: inherit;
+}
