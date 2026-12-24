@@ -4,6 +4,7 @@ export * from './lib/auth';
 export * from './lib/errors';
 export * from './lib/health';
 export * from './lib/pagination';
+export * from './lib/products';
 export * from './lib/rbac';
 export * from './lib/shops';
 export * from './lib/users';

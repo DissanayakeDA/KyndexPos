@@ -19,6 +19,9 @@ export const API_ERROR_CODES = [
   'USER_EMAIL_TAKEN',
   'USER_USERNAME_TAKEN',
   'SHOP_SLUG_TAKEN',
+  'PRODUCT_BARCODE_TAKEN',
+  'CATEGORY_NAME_TAKEN',
+  'CATEGORY_IN_USE',
   'IDENTITY_PROVIDER_ERROR',
 ] as const;
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
