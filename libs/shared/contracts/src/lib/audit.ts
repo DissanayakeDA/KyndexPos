@@ -27,6 +27,10 @@ export const AUDIT_ACTIONS = [
   'stock.received',
   'stock.adjusted',
   'stock.batch_updated',
+  'sale.reprinted',
+  'customer.created',
+  'customer.updated',
+  'customer.payment_received',
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 

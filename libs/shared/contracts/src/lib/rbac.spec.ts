@@ -1,5 +1,6 @@
 import {
   ASSIGNABLE_PERMISSIONS,
+  DEFAULT_GRANTS,
   hasPermissions,
   PERMISSIONS,
   PLATFORM_PERMISSIONS,
@@ -31,6 +32,8 @@ describe('RBAC catalogue', () => {
     expect(resolvePermissions('cashier')).toEqual([
       'sales:create',
       'sales:read-own',
+      'customers:read',
+      'customers:manage',
       'products:read',
       'inventory:read',
       'inventory:receive',
@@ -66,6 +69,14 @@ describe('RBAC catalogue', () => {
     ];
     for (const permission of forbidden) {
       expect(ASSIGNABLE_PERMISSIONS.cashier).not.toContain(permission);
+    }
+  });
+
+  it('only pre-ticks permissions an admin can take away again', () => {
+    for (const role of ['super_admin', 'admin', 'cashier'] as const) {
+      for (const permission of DEFAULT_GRANTS[role]) {
+        expect(ASSIGNABLE_PERMISSIONS[role]).toContain(permission);
+      }
     }
   });
 
