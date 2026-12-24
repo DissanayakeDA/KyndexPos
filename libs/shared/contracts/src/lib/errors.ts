@@ -1,0 +1,41 @@
+/** Machine-readable error codes in API error responses (`{ statusCode, error, message, code }`). */
+export const API_ERROR_CODES = [
+  'VALIDATION_FAILED',
+  'UNAUTHENTICATED',
+  'FORBIDDEN',
+  'NOT_FOUND',
+  'CONFLICT',
+  'TOO_MANY_REQUESTS',
+  'AUTH_INVALID_CREDENTIALS',
+  'AUTH_ACCOUNT_DISABLED',
+  'AUTH_SHOP_SUSPENDED',
+  'AUTH_NOT_PROVISIONED',
+  'AUTH_PASSWORD_RESET_REQUIRED',
+  'AUTH_INVALID_PASSWORD',
+  'AUTH_INVALID_CODE',
+  'AUTH_CODE_EXPIRED',
+  'AUTH_SESSION_EXPIRED',
+  'AUTH_TOKEN_INVALID',
+  'USER_EMAIL_TAKEN',
+  'USER_USERNAME_TAKEN',
+  'SHOP_SLUG_TAKEN',
+  'IDENTITY_PROVIDER_ERROR',
+] as const;
+export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
+
+export interface ApiErrorBody {
+  statusCode: number;
+  error: string;
+  message: string;
+  code?: ApiErrorCode;
+  details?: unknown;
+}
+
+export function isApiErrorBody(value: unknown): value is ApiErrorBody {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    typeof (value as ApiErrorBody).statusCode === 'number' &&
+    typeof (value as ApiErrorBody).message === 'string'
+  );
+}
