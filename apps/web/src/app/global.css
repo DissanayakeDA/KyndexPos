@@ -1516,3 +1516,694 @@ textarea.input {
   resize: vertical;
   font: inherit;
 }
+
+/* ── Billing (the till) ────────────────────────────────────────────────────── */
+/*
+ * On wide screens billing fills the window below the header and the page does
+ * not scroll: the item list and the payment panel scroll inside their boxes,
+ * and Complete sale stays at the bottom of the payment box. 48px is the
+ * padding of .main above and below.
+ */
+.till-page {
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - var(--header-height) - 48px);
+  height: calc(100dvh - var(--header-height) - 48px);
+}
+
+.till {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  grid-template-rows: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.till__bill {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.till__toolbar {
+  display: flex;
+  gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+
+.till__search {
+  flex: 1;
+  min-width: 260px;
+}
+
+.till-search {
+  position: relative;
+  display: grid;
+  gap: 4px;
+}
+
+.till-search__icon {
+  position: absolute;
+  left: 12px;
+  top: 13px;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.till-search__input {
+  padding-left: 40px;
+  height: 44px;
+  font-size: 15px;
+}
+
+.till-results {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 30;
+  list-style: none;
+  margin: 0;
+  padding: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 24px rgba(9, 44, 76, 0.12);
+  max-height: 360px;
+  overflow: auto;
+}
+
+.till-result {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.till-result[aria-selected='true'],
+.till-result:hover:not(:disabled) {
+  background: var(--accent-soft);
+}
+
+.till-result:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.till-result__name {
+  display: block;
+  font-weight: 550;
+}
+
+.till-result__sub {
+  display: block;
+  font-size: 12px;
+}
+
+.till-tier {
+  display: inline-flex;
+  height: 44px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.till-tier__option {
+  padding: 0 16px;
+  border: 0;
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  font-weight: 550;
+  cursor: pointer;
+}
+
+.till-tier__option + .till-tier__option {
+  border-left: 1px solid var(--border-strong);
+}
+
+.till-tier__option[aria-pressed='true'] {
+  background: var(--brand);
+  color: var(--on-color);
+}
+
+.till__notice {
+  margin: 12px 16px 0;
+}
+
+.till__lines {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+/* Column names stay in view while the items scroll. */
+.till-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.till-table th {
+  padding: 10px 12px;
+}
+
+.till-table td {
+  padding: 8px 12px;
+  vertical-align: middle;
+}
+
+.till-qty {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.till-qty .input {
+  height: 34px;
+}
+
+.till-qty__input {
+  width: 72px;
+  text-align: center;
+}
+
+.till-price {
+  width: auto;
+  min-width: 150px;
+  height: 34px;
+}
+
+.till__footer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+
+.till__checkout {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.till__side {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.till__side > .till__block:last-child {
+  border-bottom: 0;
+}
+
+.till__pay {
+  flex: none;
+  padding: 14px 16px 16px;
+  border-top: 1px solid var(--border);
+}
+
+.till__block {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.till-customer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-muted);
+}
+
+.till-customer__name {
+  font-weight: 600;
+}
+
+.till-customer__sub {
+  font-size: 12px;
+}
+
+.till-customer-form {
+  display: grid;
+  gap: 8px;
+}
+
+.till-icon-lg {
+  flex: none;
+  width: 40px;
+  height: 40px;
+}
+
+.till-totals__row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.till-roundoff {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.till-roundoff__input {
+  width: 90px;
+  height: 32px;
+  text-align: right;
+}
+
+.till-roundoff__button {
+  height: 32px;
+  padding: 0 10px;
+  font-size: 13px;
+}
+
+.till-totals__total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-top: 4px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--border-strong);
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.till-methods {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.till-method {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 550;
+  cursor: pointer;
+}
+
+.till-method[aria-checked='true'] {
+  border-color: var(--accent-text);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.till-method:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.till-pay {
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.till-quick {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.till-quick .button {
+  height: 32px;
+  padding: 0 10px;
+  font-size: 13px;
+}
+
+/* What Complete sale will do with the cash typed. */
+.till-hint {
+  font-size: 13px;
+}
+
+.till-change {
+  font-size: 18px;
+  color: var(--ok-text);
+}
+
+.till-change strong {
+  font-size: 22px;
+}
+
+.till-credit {
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--warn-soft);
+  color: var(--warn-text);
+  font-size: 13px;
+}
+
+.till__pay > .alert {
+  margin-bottom: 12px;
+}
+
+.till-complete {
+  height: 52px;
+  font-size: 17px;
+}
+
+/*
+ * Narrow screens stack the bill above the payment panel and the page scrolls.
+ * The item list keeps a height of its own, and the Complete sale bar sticks to
+ * the bottom of the window while any part of the till is on screen.
+ */
+@media (max-width: 1100px) {
+  .till-page {
+    height: auto;
+  }
+  .till {
+    display: flex;
+    flex-direction: column;
+  }
+  .till__lines {
+    flex: none;
+    max-height: 50vh;
+  }
+  .till__checkout {
+    display: contents;
+  }
+  .till__side {
+    overflow: visible;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+  }
+  .till__pay {
+    position: sticky;
+    bottom: 12px;
+    z-index: 5;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    box-shadow: 0 -4px 18px rgb(9 44 76 / 0.14);
+  }
+}
+
+.till-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(9, 44, 76, 0.35);
+}
+
+.till-done {
+  display: grid;
+  gap: 12px;
+  min-width: 340px;
+  padding: 28px;
+  text-align: center;
+}
+
+.till-done__title {
+  font-size: 17px;
+  font-weight: 650;
+}
+
+.till-done__total {
+  font-size: 34px;
+  font-weight: 700;
+}
+
+.till-done__change {
+  font-size: 20px;
+  color: var(--ok-text);
+}
+
+.till-picker {
+  display: grid;
+  gap: 14px;
+  width: min(460px, 100%);
+  padding: 20px;
+}
+
+.till-picker__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.till-picker__options {
+  display: grid;
+  gap: 8px;
+}
+
+.till-picker__option {
+  display: grid;
+  grid-template-columns: 28px auto 1fr;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.till-picker__option:hover,
+.till-picker__option:focus-visible {
+  border-color: var(--accent-text);
+  background: var(--accent-soft);
+}
+
+.till-picker__key {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface-muted);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.till-picker__price {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+/* ── Receipt (80mm) ────────────────────────────────────────────────────────── */
+.receipt {
+  width: 72mm;
+  margin: 0 auto;
+  padding: 4mm 0;
+  background: #fff;
+  color: #000;
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.receipt__head {
+  display: grid;
+  gap: 2px;
+  margin-bottom: 6px;
+  text-align: center;
+}
+
+.receipt__shop {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.receipt__duplicate {
+  justify-self: center;
+  margin-top: 4px;
+  padding: 2px 10px;
+  border: 2px solid #000;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+}
+
+.receipt__tag {
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.receipt__meta {
+  display: grid;
+  gap: 1px;
+}
+
+.receipt__rule {
+  margin: 6px 0;
+  border-top: 1px dashed #000;
+}
+
+.receipt__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.receipt__row span:first-child {
+  white-space: pre-wrap;
+}
+
+.receipt__row span:last-child {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.receipt__row--strong {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.receipt__item + .receipt__item {
+  margin-top: 3px;
+}
+
+.receipt__item-name {
+  font-weight: 600;
+}
+
+.receipt__foot {
+  display: grid;
+  gap: 2px;
+  text-align: center;
+}
+
+.receipt__saved,
+.receipt__duplicate-note {
+  font-weight: 700;
+}
+
+.receipt__duplicate-note {
+  margin-top: 4px;
+}
+
+/* A receipt shown on screen, on its paper. */
+.receipt-paper {
+  display: flex;
+  justify-content: center;
+  padding: 20px 16px;
+  background: var(--surface-muted);
+}
+
+.receipt-paper .receipt {
+  width: 80mm;
+  padding: 6mm 4mm;
+  box-shadow: 0 2px 10px rgba(9, 44, 76, 0.12);
+}
+
+/* ── Printing: only the receipt goes to the printer ────────────────────────── */
+.print-root {
+  display: none;
+}
+
+@media print {
+  /* No page size here: the receipt printer's paper setting (80mm roll)
+     decides it, which matters when the till prints without the dialog.
+     No margins also leaves no room for the browser's date and URL lines. */
+  @page {
+    margin: 0;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+  }
+
+  body > *:not(.print-root) {
+    display: none !important;
+  }
+
+  .print-root {
+    display: block;
+  }
+}
+
+/* ── Sales ─────────────────────────────────────────────────────────────────── */
+.badge--info {
+  background: var(--info-soft);
+  color: var(--info-text);
+  border-color: transparent;
+}
+
+/* A table whose rows open a page: the row's main link covers the whole row. */
+.table--clickable tbody tr {
+  position: relative;
+}
+
+.table--clickable tbody tr:hover {
+  background: var(--surface-hover);
+}
+
+.row-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.filters__date {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.filters__date .input {
+  min-width: 150px;
+}
+
+.sales-summary .metric {
+  display: grid;
+  gap: 4px;
+  padding: 16px;
+}
+
+.sale-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 16px;
+  align-items: start;
+}
+
+@media (max-width: 1100px) {
+  .sale-layout {
+    grid-template-columns: 1fr;
+  }
+}

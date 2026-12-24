@@ -4,6 +4,9 @@ import { hasPermissions } from '@kyndex-pos/shared-contracts';
 /** Names of the sidebar icons; components/nav-link.tsx maps them to icons. */
 export type NavIcon =
   | 'dashboard'
+  | 'billing'
+  | 'sales'
+  | 'customers'
   | 'products'
   | 'categories'
   | 'stock'
@@ -39,6 +42,29 @@ export const NAVIGATION: NavSection[] = [
         label: 'Dashboard',
         icon: 'dashboard',
         permissions: [],
+      },
+    ],
+  },
+  {
+    label: 'Sales',
+    items: [
+      {
+        href: '/pos',
+        label: 'Billing',
+        icon: 'billing',
+        permissions: ['sales:create'],
+      },
+      {
+        href: '/sales',
+        label: 'Sales',
+        icon: 'sales',
+        permissions: ['sales:read-own'],
+      },
+      {
+        href: '/customers',
+        label: 'Customers',
+        icon: 'customers',
+        permissions: ['customers:read'],
       },
     ],
   },

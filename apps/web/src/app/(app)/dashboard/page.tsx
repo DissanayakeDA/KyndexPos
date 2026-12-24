@@ -1,11 +1,14 @@
 import {
   IconArrowRight,
   IconBuildingStore,
+  IconChartLine,
   IconChecklist,
   IconKey,
   IconLayoutGrid,
   IconListDetails,
   IconMail,
+  IconReceipt,
+  IconReceiptOff,
   IconShieldCheck,
   IconUsers,
 } from '@tabler/icons-react';
@@ -17,11 +20,16 @@ import {
   type Paginated,
   type PermissionGroup,
   ROLE_LABELS,
+  type SalesSummary,
   type ShopSummary,
   type UserSummary,
 } from '@kyndex-pos/shared-contracts';
 import { CardTitle, MetricCard, StatTile } from '../../../components/dashboard';
-import { PageHeader, formatDateTime } from '../../../components/ui';
+import {
+  PageHeader,
+  formatDateTime,
+  formatMoney,
+} from '../../../components/ui';
 import { apiFetch } from '../../../lib/api/client';
 import { can, getCurrentUser } from '../../../lib/auth/session';
 import { navigationFor } from '../../../lib/navigation';
@@ -52,47 +60,52 @@ export default async function DashboardPage() {
   const canUsers = can(user, 'users:read');
   const canShops = can(user, 'shops:read');
   const canAudit = can(user, 'audit-logs:read');
+  const canSales = can(user, 'sales:read-own') && user.shop !== null;
   const one = { page: 1, pageSize: 1 };
 
   // Only the total of each list is needed, so every request asks for one row.
-  const [users, activeUsers, shops, activeShops, audit] = await Promise.all([
-    canUsers
-      ? load(
-          'users',
-          apiFetch<Paginated<UserSummary>>('/api/v1/users', { query: one }),
-        )
-      : null,
-    canUsers
-      ? load(
-          'active users',
-          apiFetch<Paginated<UserSummary>>('/api/v1/users', {
-            query: { ...one, status: 'active' },
-          }),
-        )
-      : null,
-    canShops
-      ? load(
-          'shops',
-          apiFetch<Paginated<ShopSummary>>('/api/v1/shops', { query: one }),
-        )
-      : null,
-    canShops
-      ? load(
-          'active shops',
-          apiFetch<Paginated<ShopSummary>>('/api/v1/shops', {
-            query: { ...one, status: 'active' },
-          }),
-        )
-      : null,
-    canAudit
-      ? load(
-          'audit logs',
-          apiFetch<Paginated<AuditLogEntry>>('/api/v1/audit-logs', {
-            query: one,
-          }),
-        )
-      : null,
-  ]);
+  const [users, activeUsers, shops, activeShops, audit, today] =
+    await Promise.all([
+      canUsers
+        ? load(
+            'users',
+            apiFetch<Paginated<UserSummary>>('/api/v1/users', { query: one }),
+          )
+        : null,
+      canUsers
+        ? load(
+            'active users',
+            apiFetch<Paginated<UserSummary>>('/api/v1/users', {
+              query: { ...one, status: 'active' },
+            }),
+          )
+        : null,
+      canShops
+        ? load(
+            'shops',
+            apiFetch<Paginated<ShopSummary>>('/api/v1/shops', { query: one }),
+          )
+        : null,
+      canShops
+        ? load(
+            'active shops',
+            apiFetch<Paginated<ShopSummary>>('/api/v1/shops', {
+              query: { ...one, status: 'active' },
+            }),
+          )
+        : null,
+      canAudit
+        ? load(
+            'audit logs',
+            apiFetch<Paginated<AuditLogEntry>>('/api/v1/audit-logs', {
+              query: one,
+            }),
+          )
+        : null,
+      canSales
+        ? load('sales today', apiFetch<SalesSummary>('/api/v1/sales/summary'))
+        : null,
+    ]);
 
   const groups = new Map<PermissionGroup, string[]>();
   for (const permission of user.permissions) {
@@ -142,6 +155,51 @@ export default async function DashboardPage() {
             value={user.email ?? user.username}
           />
         </div>
+
+        {today ? (
+          <div className="tile-grid">
+            <MetricCard
+              tone="teal"
+              icon={IconReceipt}
+              label={
+                can(user, 'sales:read-all') ? 'Sales today' : 'Your sales today'
+              }
+              value={formatMoney(today.salesTotal)}
+              href="/sales"
+              footer={`${today.billCount} ${today.billCount === 1 ? 'bill' : 'bills'}`}
+            />
+            {today.profit !== null ? (
+              <MetricCard
+                tone="accent"
+                icon={IconChartLine}
+                label="Profit today"
+                value={formatMoney(today.profit)}
+                href="/sales"
+                footer="after discounts and amounts waived"
+              />
+            ) : null}
+            <MetricCard
+              tone="purple"
+              icon={IconReceiptOff}
+              label="Discounts and waived"
+              value={formatMoney(
+                (
+                  Number(today.discountTotal) + Number(today.roundOffTotal)
+                ).toFixed(2),
+              )}
+              href="/sales"
+              footer={`${formatMoney(today.roundOffTotal)} waived by round off`}
+            />
+            <MetricCard
+              tone="cyan"
+              icon={IconBuildingStore}
+              label="On credit today"
+              value={formatMoney(today.creditTotal)}
+              href="/customers?owing=true"
+              footer="left owing by customers"
+            />
+          </div>
+        ) : null}
 
         {canUsers || canShops || canAudit ? (
           <div className="tile-grid">
