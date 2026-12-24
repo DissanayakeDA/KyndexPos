@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, count, eq, ilike, or, type SQL } from 'drizzle-orm';
+import { and, asc, count, eq, gt, ilike, or, sql, type SQL } from 'drizzle-orm';
 import {
   type Database,
   InjectDatabase,
@@ -24,6 +24,7 @@ import type { RequestMeta } from '../../common/http/request-meta';
 import { toLimitOffset } from '../../common/http/pagination';
 import { AuditService } from '../audit/audit.service';
 import { canAccessShop, type Principal } from '../auth/principal';
+import { insertOpeningStock } from '../stock/opening-stock';
 import { CategoriesService } from './categories.service';
 import {
   assertShopExists,
@@ -33,7 +34,23 @@ import {
   resolveWriteShopId,
 } from './shop-scope';
 
-const { products, productCategories, stockMovements, shops } = schema;
+const { products, productCategories, stockBatches, shops } = schema;
+
+const PRICE_FIELDS = [
+  'buyingPrice',
+  'wholesalePrice',
+  'retailPrice',
+  'sellingPrice',
+] as const;
+
+function prices(details: ProductDetails) {
+  return {
+    buyingPrice: details.buyingPrice,
+    wholesalePrice: details.wholesalePrice,
+    retailPrice: details.retailPrice,
+    sellingPrice: details.sellingPrice,
+  };
+}
 
 /** The product columns a create or edit sets, apart from shop and stock. */
 type ProductDetails = Pick<
@@ -54,7 +71,7 @@ function isWholeNumber(quantity: string): boolean {
 }
 
 function detailsFrom(
-  input: UpdateProductRequest,
+  input: Omit<UpdateProductRequest, 'applyPricesToStock'>,
   categoryId: string | null,
 ): ProductDetails {
   return {
@@ -149,7 +166,7 @@ export class ProductsService {
     return toSummary(row, canSeeCost(principal));
   }
 
-  /** Adds a product. Starting stock above zero is recorded as an opening stock movement. */
+  /** Adds a product. Starting stock above zero becomes its first batch. */
   async create(
     principal: Principal,
     input: CreateProductRequest,
@@ -179,17 +196,17 @@ export class ProductsService {
           })
           .returning({ id: products.id });
 
-        if (Number(input.startingStock) > 0) {
-          await tx.insert(stockMovements).values({
+        await insertOpeningStock(tx, [
+          {
+            ...prices(details),
             shopId,
             productId: product.id,
-            type: 'opening',
             quantity: input.startingStock,
-            unitCost: input.buyingPrice,
-            note: 'Starting stock',
+            supplierName: details.supplierName ?? null,
             createdBy: principal.userId,
-          });
-        }
+            note: 'Starting stock',
+          },
+        ]);
 
         await this.audit.record(
           {
@@ -211,7 +228,11 @@ export class ProductsService {
     return this.get(principal, id);
   }
 
-  /** Replaces a product's details. Stock is left alone. */
+  /**
+   * Replaces a product's details. Stock is left alone. Changed prices apply to
+   * stock received from now on, and with `applyPricesToStock` also to the
+   * batches on hand.
+   */
   async update(
     principal: Principal,
     id: string,
@@ -226,11 +247,23 @@ export class ProductsService {
     if (!current || !canAccessShop(principal, current.shopId))
       throw ApiError.notFound('Product not found');
 
-    if (!allowsFractions(input.unit) && !isWholeNumber(current.stockQuantity)) {
-      const message = `${PRODUCT_UNIT_LABELS[input.unit]} are counted in whole numbers, but the stock is ${Number(current.stockQuantity)}. Keep a unit that allows fractions.`;
-      throw ApiError.badRequest('VALIDATION_FAILED', message, [
-        { path: 'unit', message },
-      ]);
+    if (!allowsFractions(input.unit) && input.unit !== current.unit) {
+      const [fractional] = await this.db
+        .select({ quantity: stockBatches.quantityOnHand })
+        .from(stockBatches)
+        .where(
+          and(
+            eq(stockBatches.productId, id),
+            sql`${stockBatches.quantityOnHand} <> trunc(${stockBatches.quantityOnHand})`,
+          ),
+        )
+        .limit(1);
+      if (fractional || !isWholeNumber(current.stockQuantity)) {
+        const message = `${PRODUCT_UNIT_LABELS[input.unit]} are counted in whole numbers, but the stock is ${Number(fractional?.quantity ?? current.stockQuantity)}. Keep a unit that allows fractions.`;
+        throw ApiError.badRequest('VALIDATION_FAILED', message, [
+          { path: 'unit', message },
+        ]);
+      }
     }
 
     try {
@@ -255,6 +288,27 @@ export class ProductsService {
         if (Object.keys(changes).length === 0) return;
 
         await tx.update(products).set(next).where(eq(products.id, id));
+
+        const priceChanges = PRICE_FIELDS.filter((field) => changes[field]);
+        let batchesRepriced = 0;
+        if (input.applyPricesToStock && priceChanges.length > 0) {
+          // Only the prices that changed: each batch keeps the others.
+          const repriced = await tx
+            .update(stockBatches)
+            .set(
+              Object.fromEntries(
+                priceChanges.map((field) => [field, next[field]]),
+              ) as Partial<typeof stockBatches.$inferInsert>,
+            )
+            .where(
+              and(
+                eq(stockBatches.productId, id),
+                gt(stockBatches.quantityOnHand, '0'),
+              ),
+            )
+            .returning({ id: stockBatches.id });
+          batchesRepriced = repriced.length;
+        }
         await this.audit.record(
           {
             action: 'product.updated',
@@ -262,7 +316,7 @@ export class ProductsService {
             shopId: current.shopId,
             targetType: 'product',
             targetId: id,
-            metadata: { name: next.name, changes },
+            metadata: { name: next.name, changes, batchesRepriced },
             meta,
           },
           tx,
@@ -291,6 +345,12 @@ export class ProductsService {
         retailPrice: products.retailPrice,
         sellingPrice: products.sellingPrice,
         stockQuantity: products.stockQuantity,
+        stockPriceMin: sql<
+          string | null
+        >`(select min(b.selling_price) from stock_batches b where b.product_id = ${products.id} and b.quantity_on_hand > 0)`,
+        stockPriceMax: sql<
+          string | null
+        >`(select max(b.selling_price) from stock_batches b where b.product_id = ${products.id} and b.quantity_on_hand > 0)`,
         createdAt: products.createdAt,
         updatedAt: products.updatedAt,
       })
@@ -319,6 +379,8 @@ interface ProductRowView {
   retailPrice: string;
   sellingPrice: string;
   stockQuantity: string;
+  stockPriceMin: string | null;
+  stockPriceMax: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -340,6 +402,10 @@ function toSummary(row: ProductRowView, showCost: boolean): ProductSummary {
     retailPrice: row.retailPrice,
     sellingPrice: row.sellingPrice,
     stockQuantity: row.stockQuantity,
+    stockPriceRange:
+      row.stockPriceMin !== null && row.stockPriceMax !== null
+        ? { min: row.stockPriceMin, max: row.stockPriceMax }
+        : null,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };

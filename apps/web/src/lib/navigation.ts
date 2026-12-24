@@ -6,6 +6,7 @@ export type NavIcon =
   | 'dashboard'
   | 'products'
   | 'categories'
+  | 'stock'
   | 'staff'
   | 'shops'
   | 'audit-logs'
@@ -55,6 +56,17 @@ export const NAVIGATION: NavSection[] = [
         label: 'Categories',
         icon: 'categories',
         permissions: ['products:read'],
+      },
+    ],
+  },
+  {
+    label: 'Inventory',
+    items: [
+      {
+        href: '/stock',
+        label: 'Stock history',
+        icon: 'stock',
+        permissions: ['inventory:read'],
       },
     ],
   },

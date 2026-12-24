@@ -38,10 +38,6 @@ export function allowsFractions(unit: ProductUnit): boolean {
   return FRACTIONAL_UNITS.includes(unit);
 }
 
-/** How stock changed. Starting stock is recorded as an `opening` movement. */
-export const STOCK_MOVEMENT_TYPES = ['opening'] as const;
-export type StockMovementType = (typeof STOCK_MOVEMENT_TYPES)[number];
-
 /**
  * Normalises a non-negative decimal (`"1,250.5"`, `1250.5`) to a fixed number of
  * decimals (`"1250.50"`). Amounts travel as strings so they are never rounded by
@@ -175,7 +171,7 @@ export const createProductRequestSchema = z
     ...productFields,
     /** Super admins only: the shop the product belongs to. */
     shopId: z.uuid().optional(),
-    /** Stock on hand when the product is added. Recorded as an opening stock movement. */
+    /** Stock on hand when the product is added. Becomes the product's first batch. */
     startingStock: quantitySchema('the starting stock').default('0.000'),
   })
   .superRefine((value, ctx) => {
@@ -190,7 +186,14 @@ export type CreateProductInput = z.input<typeof createProductRequestSchema>;
  * Stock is not edited here: it changes only through stock movements.
  */
 export const updateProductRequestSchema = z
-  .object(productFields)
+  .object({
+    ...productFields,
+    /**
+     * Also give the stock on hand the changed prices. Without it, only stock
+     * received from now on gets them: each batch keeps the prices it came with.
+     */
+    applyPricesToStock: z.boolean().default(false),
+  })
   .superRefine(checkProduct);
 export type UpdateProductRequest = z.infer<typeof updateProductRequestSchema>;
 
@@ -216,6 +219,11 @@ export interface ProductSummary {
   retailPrice: string;
   sellingPrice: string;
   stockQuantity: string;
+  /**
+   * Lowest and highest "our price" of the stock on hand. They differ when
+   * batches bought at different prices are in stock. Null when out of stock.
+   */
+  stockPriceRange: { min: string; max: string } | null;
   createdAt: string;
   updatedAt: string;
 }

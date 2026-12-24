@@ -19,7 +19,7 @@ import { NEW_CATEGORY } from '../../../lib/products';
 type Action = (prev: FormState, formData: FormData) => Promise<FormState>;
 
 /** "1250.00" → "1250", "2.500" → "2.5", so edit fields show what people type. */
-function plain(value: string | null | undefined): string | undefined {
+export function plain(value: string | null | undefined): string | undefined {
   if (value === null || value === undefined) return undefined;
   return String(Number(value));
 }
@@ -77,7 +77,10 @@ function Select({
 }
 
 /** Profit per unit at our price, as a hint under the price fields. */
-function marginHint(buying: string, selling: string): string | undefined {
+export function marginHint(
+  buying: string,
+  selling: string,
+): string | undefined {
   const cost = Number(buying.replace(/,/g, ''));
   const price = Number(selling.replace(/,/g, ''));
   if (!buying || !selling || !Number.isFinite(cost) || !Number.isFinite(price))
@@ -257,6 +260,29 @@ export function ProductForm({
         />
       </div>
 
+      {product && Number(product.stockQuantity) > 0 ? (
+        <label className="checkbox">
+          <input
+            type="checkbox"
+            name="applyPricesToStock"
+            defaultChecked={
+              state.values ? values['applyPricesToStock'] === 'on' : true
+            }
+          />
+          <span>
+            Use changed prices for the stock on hand too
+            <small>
+              {product.stockPriceRange &&
+              product.stockPriceRange.min !== product.stockPriceRange.max
+                ? 'The stock on hand is at more than one price. Ticked, every batch in stock gets the changed prices. '
+                : ''}
+              Untick to keep each batch at the prices it came with: only stock
+              received from now on gets the new prices.
+            </small>
+          </span>
+        </label>
+      ) : null}
+
       {product ? null : (
         <>
           <h2 className="form__section">Stock</h2>
@@ -269,7 +295,7 @@ export function ProductForm({
               defaultValue={initial('startingStock')}
               placeholder="0"
               error={errors['startingStock']}
-              hint="How many you have now. Leave empty for none."
+              hint="How many you have now, at these prices. Becomes batch 1."
             />
           </div>
         </>

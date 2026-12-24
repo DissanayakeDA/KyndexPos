@@ -131,11 +131,12 @@ describe('navigationFor', () => {
       section.items.map((item) => item.href),
     );
 
-  it('shows a cashier the dashboard, catalogue and account', () => {
+  it('shows a cashier the dashboard, catalogue, stock history and account', () => {
     expect(hrefs(resolvePermissions('cashier'))).toEqual([
       '/dashboard',
       '/products',
       '/categories',
+      '/stock',
       '/account',
     ]);
   });
@@ -145,6 +146,7 @@ describe('navigationFor', () => {
       '/dashboard',
       '/products',
       '/categories',
+      '/stock',
       '/users',
       '/account',
     ]);
@@ -155,6 +157,7 @@ describe('navigationFor', () => {
       '/dashboard',
       '/products',
       '/categories',
+      '/stock',
       '/users',
       '/shops',
       '/audit-logs',

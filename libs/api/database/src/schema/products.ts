@@ -1,7 +1,9 @@
 import { sql } from 'drizzle-orm';
 import {
   check,
+  date,
   index,
+  integer,
   numeric,
   pgTable,
   text,
@@ -10,7 +12,11 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 import { primaryId, timestamps } from './columns';
-import { productUnitEnum, stockMovementTypeEnum } from './enums';
+import {
+  productUnitEnum,
+  stockAdjustmentReasonEnum,
+  stockMovementTypeEnum,
+} from './enums';
 import { shops } from './shops';
 import { users } from './users';
 
@@ -38,8 +44,12 @@ export const productCategories = pgTable(
  * A product a shop sells. Prices are `numeric(14, 2)`; quantities are
  * `numeric(14, 3)` so items sold by weight or volume can hold fractions.
  *
- * `stockQuantity` is the running balance of the product's stock movements and is
- * only changed in the same transaction as a movement is recorded.
+ * The prices here are the product's current prices: those of the latest
+ * delivery, and the defaults for the next one. Stock on hand sells at the
+ * prices of its own batch (see `stockBatches`).
+ *
+ * `stockQuantity` is the sum of the product's batches on hand. It changes only
+ * in the same transaction as a stock movement is recorded.
  */
 export const products = pgTable(
   'products',
@@ -83,8 +93,67 @@ export const products = pgTable(
 );
 
 /**
- * Every change to a product's stock, positive or negative. The ledger behind
- * `products.stock_quantity`: the sum of a product's movements equals its stock.
+ * One delivery of a product, with the prices it sells at. Stock bought at
+ * different prices is kept in different batches; sales take the oldest first.
+ */
+export const stockBatches = pgTable(
+  'stock_batches',
+  {
+    id: primaryId(),
+    shopId: uuid()
+      .notNull()
+      .references(() => shops.id, { onDelete: 'restrict' }),
+    productId: uuid()
+      .notNull()
+      .references(() => products.id, { onDelete: 'restrict' }),
+    /** 1 for the product's first batch, then 2, 3… */
+    number: integer().notNull(),
+    /** The supplier's batch or lot number. */
+    code: text(),
+    supplierName: text(),
+    receivedAt: timestamp({ withTimezone: true, mode: 'date' })
+      .notNull()
+      .defaultNow(),
+    expiryDate: date({ mode: 'string' }),
+    manufacturedDate: date({ mode: 'string' }),
+    buyingPrice: numeric({ precision: 14, scale: 2 }).notNull(),
+    wholesalePrice: numeric({ precision: 14, scale: 2 }).notNull(),
+    retailPrice: numeric({ precision: 14, scale: 2 }).notNull(),
+    sellingPrice: numeric({ precision: 14, scale: 2 }).notNull(),
+    quantityReceived: numeric({ precision: 14, scale: 3 }).notNull(),
+    /** Stock left in this batch. Changes only with a stock movement. */
+    quantityOnHand: numeric({ precision: 14, scale: 3 }).notNull(),
+    createdBy: uuid().references(() => users.id, { onDelete: 'set null' }),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex('stock_batches_product_number_key').on(t.productId, t.number),
+    index('stock_batches_product_received_idx').on(t.productId, t.receivedAt),
+    index('stock_batches_shop_expiry_idx')
+      .on(t.shopId, t.expiryDate)
+      .where(sql`${t.expiryDate} is not null and ${t.quantityOnHand} > 0`),
+    check(
+      'stock_batches_prices_not_negative',
+      sql`${t.buyingPrice} >= 0 and ${t.wholesalePrice} >= 0 and ${t.retailPrice} >= 0 and ${t.sellingPrice} >= 0`,
+    ),
+    check(
+      'stock_batches_selling_price_within_mrp',
+      sql`${t.sellingPrice} <= ${t.retailPrice}`,
+    ),
+    check(
+      'stock_batches_quantity_on_hand_not_negative',
+      sql`${t.quantityOnHand} >= 0`,
+    ),
+    check(
+      'stock_batches_dates_in_order',
+      sql`${t.manufacturedDate} is null or ${t.expiryDate} is null or ${t.manufacturedDate} <= ${t.expiryDate}`,
+    ),
+  ],
+);
+
+/**
+ * Every change to a batch's stock, positive or negative: the ledger behind
+ * `stock_batches.quantity_on_hand` and `products.stock_quantity`.
  */
 export const stockMovements = pgTable(
   'stock_movements',
@@ -96,9 +165,16 @@ export const stockMovements = pgTable(
     productId: uuid()
       .notNull()
       .references(() => products.id, { onDelete: 'restrict' }),
+    batchId: uuid()
+      .notNull()
+      .references(() => stockBatches.id, { onDelete: 'restrict' }),
     type: stockMovementTypeEnum().notNull(),
+    /** Set for adjustments only. */
+    reason: stockAdjustmentReasonEnum(),
     /** Signed: positive adds stock, negative removes it. */
     quantity: numeric({ precision: 14, scale: 3 }).notNull(),
+    /** The batch's stock after this movement. */
+    balanceAfter: numeric({ precision: 14, scale: 3 }).notNull(),
     /** Cost per unit at the time, where known. */
     unitCost: numeric({ precision: 14, scale: 2 }),
     note: text(),
@@ -110,9 +186,17 @@ export const stockMovements = pgTable(
   (t) => [
     index('stock_movements_product_created_idx').on(t.productId, t.createdAt),
     index('stock_movements_shop_created_idx').on(t.shopId, t.createdAt),
+    index('stock_movements_batch_id_idx').on(t.batchId),
+    check(
+      'stock_movements_reason_for_adjustments',
+      // Compared as text: Postgres cannot use an enum value in the transaction that adds it.
+      sql`(${t.type}::text = 'adjustment') = (${t.reason} is not null)`,
+    ),
+    check('stock_movements_quantity_not_zero', sql`${t.quantity} <> 0`),
   ],
 );
 
 export type ProductCategoryRow = typeof productCategories.$inferSelect;
 export type ProductRow = typeof products.$inferSelect;
+export type StockBatchRow = typeof stockBatches.$inferSelect;
 export type StockMovementRow = typeof stockMovements.$inferSelect;

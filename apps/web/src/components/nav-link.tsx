@@ -3,6 +3,7 @@
 import {
   IconBuildingStore,
   IconCategory,
+  IconHistory,
   IconLayoutGrid,
   IconListDetails,
   IconPackage,
@@ -17,6 +18,7 @@ const ICONS = {
   dashboard: IconLayoutGrid,
   products: IconPackage,
   categories: IconCategory,
+  stock: IconHistory,
   staff: IconUsers,
   shops: IconBuildingStore,
   'audit-logs': IconListDetails,

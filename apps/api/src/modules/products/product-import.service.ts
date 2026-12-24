@@ -22,8 +22,9 @@ import {
   planImport,
 } from './product-import.plan';
 import { assertShopExists, resolveWriteShopId } from './shop-scope';
+import { insertOpeningStock } from '../stock/opening-stock';
 
-const { products, productCategories, stockMovements } = schema;
+const { products, productCategories } = schema;
 
 /** Rows per INSERT, well under Postgres' 65,535 parameter limit. */
 const CHUNK = 500;
@@ -199,19 +200,21 @@ export class ProductImportService {
           })),
         );
 
-        const movements = batch
-          .filter((create) => Number(create.stock) > 0)
-          .map((create) => ({
+        await insertOpeningStock(
+          tx,
+          batch.map((create) => ({
             shopId,
             productId: create.id,
-            type: 'opening' as const,
             quantity: create.stock,
-            unitCost: create.details.buyingPrice,
-            note: 'Starting stock (import)',
+            supplierName: create.details.supplierName ?? null,
+            buyingPrice: create.details.buyingPrice,
+            wholesalePrice: create.details.wholesalePrice,
+            retailPrice: create.details.retailPrice,
+            sellingPrice: create.details.sellingPrice,
             createdBy: principal.userId,
-          }));
-        if (movements.length > 0)
-          await tx.insert(stockMovements).values(movements);
+            note: 'Starting stock (import)',
+          })),
+        );
 
         for (const create of batch) {
           audit.push({

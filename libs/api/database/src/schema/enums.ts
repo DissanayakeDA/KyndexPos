@@ -4,6 +4,7 @@ import {
   PRODUCT_UNITS,
   ROLES,
   SHOP_STATUSES,
+  STOCK_ADJUSTMENT_REASONS,
   STOCK_MOVEMENT_TYPES,
   USER_STATUSES,
 } from '@kyndex-pos/shared-contracts';
@@ -16,4 +17,8 @@ export const productUnitEnum = pgEnum('product_unit', PRODUCT_UNITS);
 export const stockMovementTypeEnum = pgEnum(
   'stock_movement_type',
   STOCK_MOVEMENT_TYPES,
+);
+export const stockAdjustmentReasonEnum = pgEnum(
+  'stock_adjustment_reason',
+  STOCK_ADJUSTMENT_REASONS,
 );

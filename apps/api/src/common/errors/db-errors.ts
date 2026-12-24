@@ -55,6 +55,22 @@ const UNIQUE_CONSTRAINT_ERRORS: Record<string, () => ApiError> = {
     ),
 };
 
+/** A rule broken by data the request would write, tied to one field. */
+function fieldInvalid(path: string, message: string): ApiError {
+  return ApiError.badRequest('VALIDATION_FAILED', message, [{ path, message }]);
+}
+
+const CHECK_CONSTRAINT_ERRORS: Record<string, () => ApiError> = {
+  // A product edit applied to the stock on hand can meet a batch with other prices.
+  stock_batches_selling_price_within_mrp: () =>
+    fieldInvalid(
+      'sellingPrice',
+      'Our price would be more than the retail price (MRP) of stock on hand. Change the MRP too, or apply the prices to new stock only.',
+    ),
+  stock_batches_quantity_on_hand_not_negative: () =>
+    fieldInvalid('quantity', 'There is not enough stock in this batch'),
+};
+
 /** Maps known Postgres constraint violations to API errors. Anything else is returned unchanged. */
 export function mapDatabaseError(error: unknown): unknown {
   const pg = pgErrorOf(error);
@@ -64,6 +80,13 @@ export function mapDatabaseError(error: unknown): unknown {
     UNIQUE_CONSTRAINT_ERRORS[pg.constraint]
   ) {
     return UNIQUE_CONSTRAINT_ERRORS[pg.constraint]();
+  }
+  if (
+    pg?.code === '23514' &&
+    pg.constraint &&
+    CHECK_CONSTRAINT_ERRORS[pg.constraint]
+  ) {
+    return CHECK_CONSTRAINT_ERRORS[pg.constraint]();
   }
   return error;
 }
