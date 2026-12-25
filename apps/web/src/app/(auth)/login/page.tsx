@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Alert } from '../../../components/ui';
+import { ForgetTillDrafts } from './forget-till-drafts';
 import { LoginForm } from './login-form';
 
 export const metadata: Metadata = { title: 'Sign in' };
@@ -53,6 +54,7 @@ export default async function LoginPage({
           </p>
         </div>
         {message ? <Alert tone={message.tone}>{message.text}</Alert> : null}
+        {reason === 'signed_out' ? <ForgetTillDrafts /> : null}
         <LoginForm next={next} />
       </div>
     </div>

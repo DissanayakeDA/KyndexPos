@@ -13,6 +13,7 @@ import {
 } from '@tabler/icons-react';
 import {
   type KeyboardEvent,
+  type ReactNode,
   type RefObject,
   useEffect,
   useEffectEvent,
@@ -47,6 +48,20 @@ import { PrintArea, printSoon } from '../../../components/print';
 import { Receipt } from '../../../components/receipt';
 import { formatMoney, formatQuantity } from '../../../components/ui';
 import {
+  activeBill,
+  canOpenBill,
+  isEmptyBill,
+  loadOpenBills,
+  MAX_OPEN_BILLS,
+  openBill,
+  type OpenBills,
+  saveOpenBills,
+  switchBill,
+  type TillDraft,
+  updateBill,
+} from '../../../lib/till-draft';
+import { useInBrowser } from '../../../lib/use-in-browser';
+import {
   completeSaleAction,
   reprintSaleAction,
   searchCatalogAction,
@@ -62,6 +77,7 @@ import {
   parseMoneyInput,
   quickCashAmounts,
   repriceLine,
+  retailPriceFor,
   stockLeftFor,
   type TillLine,
 } from './till-math';
@@ -75,24 +91,163 @@ const EMPTY_PAYMENT: PaymentFields = {
 
 const newRef = () => crypto.randomUUID();
 
-/** The till: ring up a bill, take payment, print the receipt. */
-export function Till({
-  canDiscount,
-  canPickCustomer,
-  canAddCustomer,
-}: {
+interface TillPermissions {
   canDiscount: boolean;
   canPickCustomer: boolean;
   canAddCustomer: boolean;
+}
+
+interface TillProps extends TillPermissions {
+  /** Where the open bills are kept in this tab: see `tillDraftKey`. */
+  draftKey: string;
+}
+
+/**
+ * The till: ring up a bill, take payment, print the receipt. Drawn in the
+ * browser only, because the bills left open on it are kept in the browser tab.
+ */
+export function Till(props: TillProps) {
+  return useInBrowser() ? (
+    <TillBills {...props} />
+  ) : (
+    <div className="till" aria-busy="true" />
+  );
+}
+
+/**
+ * The bills open on the till. One is on screen; the others wait, put aside
+ * while the customer fetches something, until the cashier switches back.
+ */
+function TillBills({ draftKey, ...permissions }: TillProps) {
+  const [open, setOpen] = useState<OpenBills>(() =>
+    loadOpenBills(draftKey, newRef()),
+  );
+  const active = activeBill(open);
+
+  useEffect(() => {
+    saveOpenBills(draftKey, open);
+  }, [draftKey, open]);
+
+  const newBill = () => setOpen((current) => openBill(current, newRef()));
+
+  return (
+    // A new screen for each bill: switching starts it from what was kept.
+    <TillScreen
+      key={active.id}
+      {...permissions}
+      initial={active.draft}
+      onDraft={(draft) =>
+        setOpen((current) => updateBill(current, active.id, draft))
+      }
+      onNewBill={newBill}
+      renderBills={(locked) => (
+        <BillTabs
+          open={open}
+          locked={locked}
+          onSwitch={(id) => setOpen((current) => switchBill(current, id))}
+          onNew={newBill}
+        />
+      )}
+    />
+  );
+}
+
+/** The open bills, to switch between, and the button that opens another. */
+function BillTabs({
+  open,
+  locked,
+  onSwitch,
+  onNew,
+}: {
+  open: OpenBills;
+  /** While a sale is saving or its receipt is up. */
+  locked: boolean;
+  onSwitch: (id: string) => void;
+  onNew: () => void;
 }) {
-  const [clientRef, setClientRef] = useState(newRef);
-  const [tier, setTier] = useState<PriceTier>('retail');
-  const [lines, setLines] = useState<TillLine[]>([]);
+  const canOpen = canOpenBill(open);
+  return (
+    <div className="till-bills" role="group" aria-label="Open bills">
+      {open.bills.map((bill) => {
+        const { draft } = bill;
+        const current = bill.id === open.activeId;
+        return (
+          <button
+            key={bill.id}
+            type="button"
+            className="till-bills__tab"
+            aria-pressed={current}
+            disabled={locked && !current}
+            onClick={() => onSwitch(bill.id)}
+          >
+            <span className="till-bills__name">
+              Bill {bill.number}
+              {draft?.customer ? ` · ${draft.customer.name}` : ''}
+            </span>
+            <span className="till-bills__sum">
+              {draft && !isEmptyBill(bill)
+                ? formatMoney(
+                    billFor(draft.lines, draft.roundOffText).totals.total,
+                  )
+                : 'Empty'}
+            </span>
+          </button>
+        );
+      })}
+      <button
+        type="button"
+        className="button button--secondary till-bills__new"
+        onClick={onNew}
+        disabled={locked || !canOpen}
+        title={
+          open.bills.length >= MAX_OPEN_BILLS
+            ? `At most ${MAX_OPEN_BILLS} bills can be open at once`
+            : canOpen
+              ? 'Put this bill aside and start another'
+              : 'Add an item to this bill first'
+        }
+      >
+        <IconPlus size={16} stroke={1.75} aria-hidden="true" />
+        New bill (F4)
+      </button>
+    </div>
+  );
+}
+
+interface TillScreenProps extends TillPermissions {
+  /** What was on the bill when it was last on screen. */
+  initial: TillDraft | null;
+  /** Called with what is on the bill as it changes; null once it is sold. */
+  onDraft: (draft: TillDraft | null) => void;
+  onNewBill: () => void;
+  renderBills: (locked: boolean) => ReactNode;
+}
+
+function TillScreen({
+  canDiscount,
+  canPickCustomer,
+  canAddCustomer,
+  initial,
+  onDraft,
+  onNewBill,
+  renderBills,
+}: TillScreenProps) {
+  const [clientRef, setClientRef] = useState(
+    () => initial?.clientRef ?? newRef(),
+  );
+  const [tier, setTier] = useState<PriceTier>(initial?.tier ?? 'retail');
+  const [lines, setLines] = useState<TillLine[]>(initial?.lines ?? []);
   const [focusKey, setFocusKey] = useState<string | null>(null);
-  const [customer, setCustomer] = useState<Customer | null>(null);
-  const [roundOffText, setRoundOffText] = useState('');
-  const [payment, setPayment] = useState<PaymentFields>(EMPTY_PAYMENT);
-  const [cardReference, setCardReference] = useState('');
+  const [customer, setCustomer] = useState<Customer | null>(
+    initial?.customer ?? null,
+  );
+  const [roundOffText, setRoundOffText] = useState(initial?.roundOffText ?? '');
+  const [payment, setPayment] = useState<PaymentFields>(
+    initial?.payment ?? EMPTY_PAYMENT,
+  );
+  const [cardReference, setCardReference] = useState(
+    initial?.cardReference ?? '',
+  );
   /** Why the payment method changed by itself, until the cashier changes it. */
   const [paymentNote, setPaymentNote] = useState<string | null>(null);
   const [picking, setPicking] = useState<SaleCatalogItem | null>(null);
@@ -314,16 +469,48 @@ export function Till({
     });
   };
 
+  // Keep the bill as it changes; forget it once it is sold.
+  const reportDraft = useEffectEvent(onDraft);
+  useEffect(() => {
+    reportDraft(
+      completed
+        ? null
+        : {
+            clientRef,
+            tier,
+            lines,
+            customer,
+            roundOffText,
+            payment,
+            cardReference,
+          },
+    );
+  }, [
+    completed,
+    clientRef,
+    tier,
+    lines,
+    customer,
+    roundOffText,
+    payment,
+    cardReference,
+  ]);
+
   const onShortcut = useEffectEvent((event: globalThis.KeyboardEvent) => {
     if (event.key === 'F2') {
       event.preventDefault();
       focusSearch();
+    } else if (event.key === 'F4') {
+      event.preventDefault();
+      if (!completed && !saving) onNewBill();
     } else if (event.key === 'F9') {
       event.preventDefault();
-      if (completed) resetBill();
-      else complete();
+      if (!completed) complete();
+      else if (!saving) resetBill();
     } else if (event.key === 'Escape') {
-      setPicking(null);
+      // Closing the receipt panel starts the next sale, as New sale does.
+      if (completed && !saving) resetBill();
+      else setPicking(null);
     }
   });
 
@@ -344,6 +531,7 @@ export function Till({
   return (
     <div className="till">
       <section className="card till__bill" aria-label="Bill">
+        {renderBills(saving || completed !== null)}
         <div className="till__toolbar">
           <ProductSearch
             inputRef={searchInput}
@@ -384,6 +572,7 @@ export function Till({
                 <tr>
                   <th style={{ width: 32 }}>#</th>
                   <th>Item</th>
+                  <th className="num">Retail (MRP)</th>
                   <th className="num">Price</th>
                   <th style={{ width: 150 }}>Qty</th>
                   {canDiscount ? (
@@ -399,6 +588,7 @@ export function Till({
                 {rows.map((row, index) => {
                   const { line } = row;
                   const options = priceOptions(line.product.batches, tier);
+                  const retailPrice = retailPriceFor(line, tier);
                   const fieldError = (name: string) =>
                     serverError?.fields[`lines.${index}.${name}`];
                   const quantityError =
@@ -427,6 +617,9 @@ export function Till({
                             {options.length} prices in stock
                           </div>
                         ) : null}
+                      </td>
+                      <td className="num">
+                        {retailPrice ? formatMoney(retailPrice) : '—'}
                       </td>
                       <td className="num">
                         {options.length > 1 ? (

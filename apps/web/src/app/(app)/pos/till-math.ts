@@ -108,6 +108,18 @@ export function stockLeftFor(
 }
 
 /**
+ * The retail price (MRP) of the stock a line sells from: that of the oldest
+ * batch at the line's price. Null when no stock on hand sells at that price.
+ */
+export function retailPriceFor(line: TillLine, tier: PriceTier): string | null {
+  return (
+    priceOptions(line.product.batches, tier).find(
+      (option) => option.unitPrice === line.unitPrice,
+    )?.retailPrice ?? null
+  );
+}
+
+/**
  * The line's price on a bill of the other tier: the price of the same stock,
  * taken from the oldest batch the line's current price comes from.
  */

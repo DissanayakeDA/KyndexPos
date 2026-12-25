@@ -7,6 +7,7 @@ import {
   paymentFor,
   quickCashAmounts,
   repriceLine,
+  retailPriceFor,
   stockLeftFor,
   type TillLine,
 } from '../src/app/(app)/pos/till-math';
@@ -103,6 +104,14 @@ describe('till bill', () => {
     expect(repriceLine(wholesale, 'wholesale', 'retail').unitPrice).toBe(
       '350.00',
     );
+  });
+
+  it('shows the MRP of the stock a line sells from, on either tier', () => {
+    expect(retailPriceFor(line(), 'retail')).toBe('320.00');
+    expect(retailPriceFor(line({ unitPrice: '310.00' }), 'wholesale')).toBe(
+      '370.00',
+    );
+    expect(retailPriceFor(line({ unitPrice: '999.00' }), 'retail')).toBeNull();
   });
 });
 
