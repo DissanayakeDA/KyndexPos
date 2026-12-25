@@ -15,6 +15,7 @@ import { JwtAuthGuard } from '../modules/auth/guards/jwt-auth.guard';
 import { PermissionsGuard } from '../modules/auth/guards/permissions.guard';
 import { HealthModule } from '../modules/health/health.module';
 import { ProductsModule } from '../modules/products/products.module';
+import { ReceiptSettingsModule } from '../modules/receipt-settings/receipt-settings.module';
 import { SalesModule } from '../modules/sales/sales.module';
 import { StockModule } from '../modules/stock/stock.module';
 import { ShopsModule } from '../modules/shops/shops.module';
@@ -56,6 +57,7 @@ import { UsersModule } from '../modules/users/users.module';
     CustomersModule,
     SalesModule,
     ApprovalsModule,
+    ReceiptSettingsModule,
     HealthModule,
   ],
   providers: [

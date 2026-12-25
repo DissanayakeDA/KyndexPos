@@ -126,9 +126,13 @@ describe('readChallengeCookie', () => {
 });
 
 describe('navigationFor', () => {
-  const hrefs = (permissions: ReturnType<typeof resolvePermissions>) =>
-    navigationFor({ permissions }).flatMap((section) =>
-      section.items.map((item) => item.href),
+  const shop = { id: 'shop-1', name: 'Test shop', slug: 'test-shop' };
+  const hrefs = (
+    permissions: ReturnType<typeof resolvePermissions>,
+    atShop = true,
+  ) =>
+    navigationFor({ permissions, shop: atShop ? shop : null }).flatMap(
+      (section) => section.items.map((item) => item.href),
     );
 
   it('shows a cashier the dashboard, billing, sales, customers, catalogue, stock history and account', () => {
@@ -144,7 +148,7 @@ describe('navigationFor', () => {
     ]);
   });
 
-  it('shows an admin staff but not shops or audit logs', () => {
+  it('shows an admin staff and receipt settings but not shops or audit logs', () => {
     expect(hrefs(resolvePermissions('admin'))).toEqual([
       '/dashboard',
       '/pos',
@@ -154,12 +158,13 @@ describe('navigationFor', () => {
       '/categories',
       '/stock',
       '/users',
+      '/receipt-settings',
       '/account',
     ]);
   });
 
-  it('shows a super admin everything', () => {
-    expect(hrefs([...ROLE_DEFAULT_PERMISSIONS.super_admin])).toEqual([
+  it('shows a super admin everything but the settings of a shop', () => {
+    expect(hrefs([...ROLE_DEFAULT_PERMISSIONS.super_admin], false)).toEqual([
       '/dashboard',
       '/pos',
       '/sales',

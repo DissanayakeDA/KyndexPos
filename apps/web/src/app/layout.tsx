@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Nunito } from 'next/font/google';
+import { Noto_Sans_Sinhala, Nunito } from 'next/font/google';
 import './global.css';
 
 // Variable font: every weight the stylesheet uses (500 to 700) is available.
@@ -8,6 +8,15 @@ const nunito = Nunito({
   subsets: ['latin'],
   display: 'swap',
   variable: '--font-nunito',
+});
+
+// Sinhala letters, for bills printed in Sinhala. Nunito has none. Fetched only
+// when a page shows Sinhala text, so other pages load nothing more.
+const sinhala = Noto_Sans_Sinhala({
+  subsets: ['sinhala'],
+  display: 'swap',
+  preload: false,
+  variable: '--font-sinhala',
 });
 
 export const metadata: Metadata = {
@@ -28,7 +37,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={nunito.variable}>
+    <html lang="en" className={`${nunito.variable} ${sinhala.variable}`}>
       <body>{children}</body>
     </html>
   );

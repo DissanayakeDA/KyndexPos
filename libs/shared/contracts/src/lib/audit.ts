@@ -18,6 +18,7 @@ export const AUDIT_ACTIONS = [
   'shop.updated',
   'shop.suspended',
   'shop.reactivated',
+  'shop.receipt_updated',
   'product.created',
   'product.updated',
   'product.imported',

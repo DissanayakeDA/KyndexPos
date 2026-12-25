@@ -32,6 +32,7 @@ import {
   PageHeader,
 } from '../../../../components/ui';
 import { can, getCurrentUser } from '../../../../lib/auth/session';
+import { loadReceiptSettings } from '../../../../lib/receipt-settings';
 import { loadSale } from './load';
 import { ReprintButton, ReturnSlipButton } from './reprint-button';
 
@@ -59,6 +60,7 @@ export default async function SalePage({
   if (!can(user, 'sales:read-own')) return <AccessDenied />;
   const { id } = await params;
   const sale = await loadSale(id);
+  const receipt = await loadReceiptSettings(sale.shop.id);
   const showProfit = sale.profit !== null;
   const saved = savedAgainstMrp(sale);
   // Cashiers can start one too: an admin approves it with their PIN.
@@ -101,7 +103,7 @@ export default async function SalePage({
                 Void bill
               </Link>
             ) : null}
-            <ReprintButton saleId={sale.id} />
+            <ReprintButton saleId={sale.id} settings={receipt} />
           </>
         }
       />
@@ -392,6 +394,7 @@ export default async function SalePage({
                           <ReturnSlipButton
                             sale={sale}
                             saleReturn={back}
+                            settings={receipt}
                             label={formatReturnNumber(back.number)}
                           />
                         </td>
@@ -412,7 +415,7 @@ export default async function SalePage({
             </span>
           </div>
           <div className="receipt-paper">
-            <Receipt sale={sale} />
+            <Receipt sale={sale} settings={receipt} />
           </div>
         </div>
       </div>

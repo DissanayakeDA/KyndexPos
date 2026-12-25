@@ -43,6 +43,13 @@
       "when": 1798148212043,
       "tag": "0005_approval_pins",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798186393908,
+      "tag": "0006_receipt_settings",
+      "breakpoints": true
     }
   ]
 }

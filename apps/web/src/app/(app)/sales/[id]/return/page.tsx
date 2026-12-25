@@ -14,6 +14,7 @@ import {
 import { AccessDenied, Alert, PageHeader } from '../../../../../components/ui';
 import { apiFetch } from '../../../../../lib/api/client';
 import { getCurrentUser } from '../../../../../lib/auth/session';
+import { loadReceiptSettings } from '../../../../../lib/receipt-settings';
 import { loadSale } from '../load';
 import { ReturnForm } from './return-form';
 
@@ -36,8 +37,11 @@ export default async function SaleReturnPage({
   const [{ id }, query] = await Promise.all([params, searchParams]);
   const kind: SaleReturnKind = query.kind === 'void' ? 'void' : 'refund';
   // Cashiers need an admin of the shop to approve with their PIN.
-  const [sale, approvers] = await Promise.all([
-    loadSale(id),
+  const [[sale, receipt], approvers] = await Promise.all([
+    loadSale(id).then(
+      async (found) =>
+        [found, await loadReceiptSettings(found.shop.id)] as const,
+    ),
     access === 'approval'
       ? apiFetch<Approver[]>('/api/v1/approvals/approvers')
       : Promise.resolve(null),
@@ -97,7 +101,12 @@ export default async function SaleReturnPage({
           </div>
         </div>
       ) : (
-        <ReturnForm sale={sale} kind={kind} approvers={approvers} />
+        <ReturnForm
+          sale={sale}
+          kind={kind}
+          approvers={approvers}
+          settings={receipt}
+        />
       )}
     </>
   );

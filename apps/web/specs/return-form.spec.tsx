@@ -68,13 +68,16 @@ beforeEach(() => createReturnAction.mockReset());
 
 describe('ReturnForm approval', () => {
   it('shows no approval box for those who may refund on their own', () => {
-    render(<ReturnForm sale={sale} kind="refund" approvers={null} />);
+    render(
+      <ReturnForm settings={null} sale={sale} kind="refund" approvers={null} />,
+    );
     expect(screen.queryByText('Admin approval')).toBeNull();
   });
 
   it('asks for the admin and their PIN before sending', () => {
     render(
       <ReturnForm
+        settings={null}
         sale={sale}
         kind="refund"
         approvers={[...admins, { id: 'a2', fullName: 'Nadee' }]}
@@ -96,7 +99,14 @@ describe('ReturnForm approval', () => {
       error: 'Wrong PIN for Kasun Perera. 4 tries left before it locks.',
       fieldErrors: { 'approval.pin': 'Wrong PIN' },
     });
-    render(<ReturnForm sale={sale} kind="refund" approvers={admins} />);
+    render(
+      <ReturnForm
+        settings={null}
+        sale={sale}
+        kind="refund"
+        approvers={admins}
+      />,
+    );
     expect((screen.getByLabelText('Admin') as HTMLSelectElement).value).toBe(
       'a1',
     );
@@ -129,7 +139,9 @@ describe('ReturnForm approval', () => {
   });
 
   it('cannot be sent when no admin has a PIN', () => {
-    render(<ReturnForm sale={sale} kind="refund" approvers={[]} />);
+    render(
+      <ReturnForm settings={null} sale={sale} kind="refund" approvers={[]} />,
+    );
     expect(
       screen.getByText(/No admin of this shop has an approval PIN/),
     ).toBeTruthy();

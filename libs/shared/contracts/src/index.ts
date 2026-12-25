@@ -8,6 +8,7 @@ export * from './lib/health';
 export * from './lib/money';
 export * from './lib/pagination';
 export * from './lib/products';
+export * from './lib/receipts';
 export * from './lib/rbac';
 export * from './lib/returns';
 export * from './lib/sales';
