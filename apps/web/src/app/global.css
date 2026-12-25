@@ -1560,6 +1560,74 @@ textarea.input {
   min-width: 260px;
 }
 
+/* The bills open on the till: the one on screen, and any put aside. */
+.till-bills {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-muted);
+  overflow-x: auto;
+}
+
+.till-bills__tab {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  max-width: 260px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  line-height: 34px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.till-bills__tab:hover:not(:disabled, [aria-pressed='true']) {
+  background: var(--surface-hover);
+}
+
+.till-bills__tab[aria-pressed='true'] {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: var(--on-color);
+}
+
+.till-bills__tab:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.till-bills__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 650;
+}
+
+.till-bills__sum {
+  flex: none;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.till-bills__tab[aria-pressed='true'] .till-bills__sum {
+  color: inherit;
+  opacity: 0.8;
+}
+
+.till-bills__new {
+  flex: none;
+  height: 36px;
+  margin-left: auto;
+}
+
 .till-search {
   position: relative;
   display: grid;

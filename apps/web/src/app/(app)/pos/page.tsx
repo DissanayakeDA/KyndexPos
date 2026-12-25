@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { AccessDenied } from '../../../components/ui';
 import { can, getCurrentUser } from '../../../lib/auth/session';
+import { tillDraftKey } from '../../../lib/till-draft';
 import { Till } from './till';
 
 export const metadata: Metadata = { title: 'Billing' };
@@ -20,6 +21,7 @@ export default async function BillingPage() {
         canDiscount={can(user, 'sales:discount')}
         canPickCustomer={can(user, 'customers:read')}
         canAddCustomer={can(user, 'customers:manage')}
+        draftKey={tillDraftKey(user.id, user.shop.id)}
       />
     </div>
   );

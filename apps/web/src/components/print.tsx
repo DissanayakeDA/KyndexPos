@@ -1,18 +1,8 @@
 'use client';
 
-import { type ReactNode, useSyncExternalStore } from 'react';
+import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-
-const noSubscription = () => () => undefined;
-
-/** True in the browser, false while rendering on the server. */
-function useInBrowser(): boolean {
-  return useSyncExternalStore(
-    noSubscription,
-    () => true,
-    () => false,
-  );
-}
+import { useInBrowser } from '../lib/use-in-browser';
 
 /**
  * Renders its children only on paper. They are placed outside the app, and the
