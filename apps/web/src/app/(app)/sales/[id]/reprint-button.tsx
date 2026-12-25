@@ -3,13 +3,23 @@
 import { IconPrinter } from '@tabler/icons-react';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
-import type { SaleDetail, SaleReturn } from '@kyndex-pos/shared-contracts';
+import type {
+  ReceiptSettings,
+  SaleDetail,
+  SaleReturn,
+} from '@kyndex-pos/shared-contracts';
 import { PrintArea, printSoon } from '../../../../components/print';
 import { Receipt, ReturnSlip } from '../../../../components/receipt';
 import { reprintSaleAction } from '../../pos/actions';
 
 /** Prints the bill again, marked DUPLICATE, and records that it was reprinted. */
-export function ReprintButton({ saleId }: { saleId: string }) {
+export function ReprintButton({
+  saleId,
+  settings,
+}: {
+  saleId: string;
+  settings: ReceiptSettings | null;
+}) {
   const router = useRouter();
   const [copy, setCopy] = useState<{
     sale: SaleDetail;
@@ -49,7 +59,12 @@ export function ReprintButton({ saleId }: { saleId: string }) {
       ) : null}
       {copy ? (
         <PrintArea>
-          <Receipt sale={copy.sale} duplicate printedAt={copy.printedAt} />
+          <Receipt
+            sale={copy.sale}
+            settings={settings}
+            duplicate
+            printedAt={copy.printedAt}
+          />
         </PrintArea>
       ) : null}
     </>
@@ -60,10 +75,12 @@ export function ReprintButton({ saleId }: { saleId: string }) {
 export function ReturnSlipButton({
   sale,
   saleReturn,
+  settings,
   label,
 }: {
   sale: SaleDetail;
   saleReturn: SaleReturn;
+  settings: ReceiptSettings | null;
   /** For screen readers: which slip. */
   label: string;
 }) {
@@ -87,6 +104,7 @@ export function ReturnSlipButton({
           <ReturnSlip
             sale={sale}
             saleReturn={saleReturn}
+            settings={settings}
             duplicate
             printedAt={printedAt}
           />

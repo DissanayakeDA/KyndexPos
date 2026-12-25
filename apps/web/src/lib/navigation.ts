@@ -11,6 +11,7 @@ export type NavIcon =
   | 'categories'
   | 'stock'
   | 'staff'
+  | 'receipt'
   | 'shops'
   | 'audit-logs'
   | 'account';
@@ -21,6 +22,8 @@ export interface NavItem {
   icon: NavIcon;
   /** All of these are required to see the item. Empty means every signed-in user. */
   permissions: Permission[];
+  /** Only for users of a shop: settings of the shop itself. */
+  shopOnly?: boolean;
 }
 
 export interface NavSection {
@@ -106,6 +109,13 @@ export const NAVIGATION: NavSection[] = [
         permissions: ['users:read'],
       },
       {
+        href: '/receipt-settings',
+        label: 'Receipt',
+        icon: 'receipt',
+        permissions: ['shop-settings:manage'],
+        shopOnly: true,
+      },
+      {
         href: '/shops',
         label: 'Shops',
         icon: 'shops',
@@ -133,12 +143,14 @@ export const NAVIGATION: NavSection[] = [
 ];
 
 export function navigationFor(
-  user: Pick<CurrentUser, 'permissions'>,
+  user: Pick<CurrentUser, 'permissions' | 'shop'>,
 ): NavSection[] {
   return NAVIGATION.map((section) => ({
     ...section,
-    items: section.items.filter((item) =>
-      hasPermissions(user.permissions, item.permissions),
+    items: section.items.filter(
+      (item) =>
+        hasPermissions(user.permissions, item.permissions) &&
+        (!item.shopOnly || user.shop !== null),
     ),
   })).filter((section) => section.items.length > 0);
 }

@@ -1,6 +1,16 @@
 import { render, screen } from '@testing-library/react';
-import type { SaleDetail, SaleReturn } from '@kyndex-pos/shared-contracts';
+import {
+  defaultReceiptSettings,
+  type ReceiptSettings,
+  type SaleDetail,
+  type SaleReturn,
+} from '@kyndex-pos/shared-contracts';
 import { Receipt, ReturnSlip } from '../src/components/receipt';
+
+const english: ReceiptSettings = {
+  ...defaultReceiptSettings({ id: 'shop', name: 'Test shop' }),
+  language: 'en',
+};
 
 const refund: SaleReturn = {
   id: 'r1',
@@ -80,12 +90,10 @@ const sale: SaleDetail = {
 
 describe('ReturnSlip', () => {
   it('shows what came back and how it was given back', () => {
-    render(<ReturnSlip sale={sale} saleReturn={refund} />);
+    render(<ReturnSlip sale={sale} saleReturn={refund} settings={english} />);
     expect(screen.getByLabelText('Refund R000003')).toBeTruthy();
-    expect(
-      screen.getByText('For bill 000012 of', { exact: false }),
-    ).toBeTruthy();
-    expect(screen.getByText('Rs 200.00')).toBeTruthy();
+    expect(screen.getByText(/For bill 000012 · 2026-12-25/)).toBeTruthy();
+    expect(screen.getByText('Rs.200.00')).toBeTruthy();
     expect(screen.getByText('Off the account')).toBeTruthy();
     expect(screen.getByText('Balance owed')).toBeTruthy();
     expect(screen.getByText('Reason: Wrong size')).toBeTruthy();
@@ -98,6 +106,7 @@ describe('ReturnSlip', () => {
     render(
       <ReturnSlip
         sale={sale}
+        settings={english}
         saleReturn={{
           ...refund,
           approvedBy: { id: 'a1', fullName: 'Kasun Perera' },
@@ -112,6 +121,7 @@ describe('ReturnSlip', () => {
       <ReturnSlip
         sale={sale}
         saleReturn={refund}
+        settings={english}
         duplicate
         printedAt="2026-12-25T06:00:00.000Z"
       />,
@@ -122,9 +132,9 @@ describe('ReturnSlip', () => {
 
 describe('Receipt after returns', () => {
   it('says how much refunds gave back', () => {
-    render(<Receipt sale={sale} />);
+    render(<Receipt sale={sale} settings={english} />);
     expect(
-      screen.getByText('Rs 200.00 given back by refunds', { exact: false }),
+      screen.getByText('Rs.200.00 given back by refunds', { exact: false }),
     ).toBeTruthy();
     expect(screen.queryByText('VOIDED')).toBeNull();
   });
@@ -137,11 +147,68 @@ describe('Receipt after returns', () => {
           voidedAt: '2026-12-25T05:00:00.000Z',
           refundedTotal: '600.00',
         }}
+        settings={english}
       />,
     );
     expect(screen.getByText('VOIDED')).toBeTruthy();
     expect(
       screen.getByText('This bill was voided', { exact: false }),
     ).toBeTruthy();
+  });
+});
+
+describe('Receipt with the shop’s settings', () => {
+  const settings: ReceiptSettings = {
+    ...defaultReceiptSettings({ id: 'shop', name: 'Test shop' }),
+    name: 'Yuro Prime Mart',
+    address: '15/B1, Senasungoda\nPugoda',
+    phone: '0740220141',
+    logo: 'data:image/png;base64,iVBORw0KGgo=',
+  };
+
+  it('prints the logo, name, address, phone and greeting', () => {
+    const { container } = render(<Receipt sale={sale} settings={settings} />);
+    expect(screen.getByText('Yuro Prime Mart')).toBeTruthy();
+    expect(screen.queryByText('Test shop')).toBeNull();
+    expect(screen.getByText('15/B1, Senasungoda')).toBeTruthy();
+    expect(screen.getByText('Pugoda')).toBeTruthy();
+    expect(screen.getByText('Tel : 0740220141')).toBeTruthy();
+    expect(
+      container.querySelector('img.receipt__logo')?.getAttribute('src'),
+    ).toBe(settings.logo);
+    expect(screen.getByText('ස්තූතියි, නැවත එන්න.')).toBeTruthy();
+    expect(screen.getByText('Software by KyndexPos')).toBeTruthy();
+  });
+
+  it('labels the bill in Sinhala, with MRP and our price for each item', () => {
+    render(<Receipt sale={sale} settings={settings} />);
+    expect(screen.getByText('මුළු මුදල :')).toBeTruthy();
+    expect(screen.getByText('අපේ මිල')).toBeTruthy();
+    expect(screen.getByText('x 3.00')).toBeTruthy();
+    expect(
+      screen.getByText('PARTIAL PAYMENT', { selector: 'span' }),
+    ).toBeTruthy();
+  });
+
+  it('prints the shop’s own greeting, and the bill number as a barcode', () => {
+    const { container } = render(
+      <Receipt
+        sale={sale}
+        settings={{ ...settings, greeting: 'Come again!\nOpen 7am to 9pm' }}
+      />,
+    );
+    expect(screen.getByText('Come again!')).toBeTruthy();
+    expect(screen.getByText('Open 7am to 9pm')).toBeTruthy();
+    expect(
+      container.querySelectorAll('svg.receipt__barcode rect').length,
+    ).toBeGreaterThan(10);
+    expect(screen.getAllByText('000012').length).toBeGreaterThan(0);
+  });
+
+  it('prints the shop’s name and the defaults without settings', () => {
+    render(<Receipt sale={{ ...sale, customer: null }} />);
+    expect(screen.getByText('Test shop')).toBeTruthy();
+    expect(screen.getByText('Walk-in Customer', { exact: false })).toBeTruthy();
+    expect(screen.getByText('ස්තූතියි, නැවත එන්න.')).toBeTruthy();
   });
 });

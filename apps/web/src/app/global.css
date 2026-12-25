@@ -80,10 +80,12 @@
 
   --radius: 8px;
   --radius-sm: 8px;
-  /* Nunito is loaded in app/layout.tsx; the rest are fallbacks. */
+  /* Nunito and Noto Sans Sinhala are loaded in app/layout.tsx; the rest are
+     fallbacks (Nirmala UI and Iskoola Pota have Sinhala on Windows). */
   --font:
-    var(--font-nunito), ui-sans-serif, system-ui, -apple-system, 'Segoe UI',
-    Roboto, 'Helvetica Neue', Arial, sans-serif;
+    var(--font-nunito), var(--font-sinhala), ui-sans-serif, system-ui,
+    -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Nirmala UI',
+    'Iskoola Pota', sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
@@ -2097,7 +2099,7 @@ textarea.input {
   padding: 4mm 0;
   background: #fff;
   color: #000;
-  font-family: var(--mono);
+  font-family: var(--font);
   font-size: 12px;
   line-height: 1.35;
 }
@@ -2105,13 +2107,78 @@ textarea.input {
 .receipt__head {
   display: grid;
   gap: 2px;
-  margin-bottom: 6px;
   text-align: center;
 }
 
+/* Printers print it in black and white; showing it so here too avoids surprises. */
+.receipt__logo {
+  justify-self: center;
+  max-width: 100%;
+  max-height: 22mm;
+  margin-bottom: 4px;
+  filter: grayscale(1);
+}
+
 .receipt__shop {
+  font-size: 18px;
+  font-weight: 800;
+}
+
+/* "Label : value", two to a line. */
+.receipt__pairs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px 8px;
+}
+
+.receipt__pair {
+  overflow-wrap: anywhere;
+}
+
+.receipt__pair-label {
+  font-weight: 700;
+}
+
+/* Each item: MRP, our price, quantity, amount. */
+.receipt__cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr 1.1fr;
+  gap: 4px;
+}
+
+.receipt__cols span:nth-child(2),
+.receipt__cols span:nth-child(3) {
+  text-align: center;
+}
+
+.receipt__cols span:last-child {
+  text-align: right;
+}
+
+.receipt__cols--head {
+  font-weight: 700;
+}
+
+.receipt__code {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+}
+
+.receipt__barcode {
+  max-width: 100%;
+}
+
+.receipt__greeting {
   font-size: 16px;
   font-weight: 700;
+}
+
+.receipt__credit {
+  margin-top: 6px;
+  font-size: 11px;
 }
 
 .receipt__duplicate {
@@ -2156,8 +2223,8 @@ textarea.input {
 }
 
 .receipt__row--strong {
-  font-size: 14px;
-  font-weight: 700;
+  font-size: 15px;
+  font-weight: 800;
 }
 
 .receipt__item + .receipt__item {
@@ -2179,6 +2246,11 @@ textarea.input {
   font-weight: 700;
 }
 
+.receipt__saved {
+  margin-top: 4px;
+  text-align: center;
+}
+
 .receipt__duplicate-note {
   margin-top: 4px;
 }
@@ -2195,6 +2267,37 @@ textarea.input {
   width: 80mm;
   padding: 6mm 4mm;
   box-shadow: 0 2px 10px rgba(9, 44, 76, 0.12);
+}
+
+/* The logo on the receipt settings page. */
+.receipt-logo-field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.receipt-logo-field__picture {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 160px;
+  height: 90px;
+  padding: 6px;
+  overflow: hidden;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: #fff;
+  font-size: 13px;
+}
+
+/* Any shape of logo, wide, tall or square, fits inside the box. */
+.receipt-logo-field__picture img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: grayscale(1);
 }
 
 /* ── Printing: only the receipt goes to the printer ────────────────────────── */

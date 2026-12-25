@@ -6,6 +6,7 @@ import {
   PAYMENT_METHODS,
   PRICE_TIERS,
   PRODUCT_UNITS,
+  RECEIPT_LANGUAGES,
   ROLES,
   SALE_RETURN_KINDS,
   SHOP_STATUSES,
@@ -37,4 +38,8 @@ export const saleReturnKindEnum = pgEnum('sale_return_kind', SALE_RETURN_KINDS);
 export const customerEntryTypeEnum = pgEnum(
   'customer_entry_type',
   CUSTOMER_ENTRY_TYPES,
+);
+export const receiptLanguageEnum = pgEnum(
+  'receipt_language',
+  RECEIPT_LANGUAGES,
 );

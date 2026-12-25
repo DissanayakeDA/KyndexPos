@@ -38,6 +38,7 @@ import {
   priceOptions,
   PRICE_TIER_LABELS,
   type SaleCatalogItem,
+  type ReceiptSettings,
   type SaleDetail,
   splitPayment,
   suggestedRoundOff,
@@ -91,13 +92,15 @@ const EMPTY_PAYMENT: PaymentFields = {
 
 const newRef = () => crypto.randomUUID();
 
-interface TillPermissions {
+interface TillOptions {
   canDiscount: boolean;
   canPickCustomer: boolean;
   canAddCustomer: boolean;
+  /** What the shop prints on its bills. */
+  receipt: ReceiptSettings | null;
 }
 
-interface TillProps extends TillPermissions {
+interface TillProps extends TillOptions {
   /** Where the open bills are kept in this tab: see `tillDraftKey`. */
   draftKey: string;
 }
@@ -118,7 +121,7 @@ export function Till(props: TillProps) {
  * The bills open on the till. One is on screen; the others wait, put aside
  * while the customer fetches something, until the cashier switches back.
  */
-function TillBills({ draftKey, ...permissions }: TillProps) {
+function TillBills({ draftKey, ...options }: TillProps) {
   const [open, setOpen] = useState<OpenBills>(() =>
     loadOpenBills(draftKey, newRef()),
   );
@@ -134,7 +137,7 @@ function TillBills({ draftKey, ...permissions }: TillProps) {
     // A new screen for each bill: switching starts it from what was kept.
     <TillScreen
       key={active.id}
-      {...permissions}
+      {...options}
       initial={active.draft}
       onDraft={(draft) =>
         setOpen((current) => updateBill(current, active.id, draft))
@@ -214,7 +217,7 @@ function BillTabs({
   );
 }
 
-interface TillScreenProps extends TillPermissions {
+interface TillScreenProps extends TillOptions {
   /** What was on the bill when it was last on screen. */
   initial: TillDraft | null;
   /** Called with what is on the bill as it changes; null once it is sold. */
@@ -227,6 +230,7 @@ function TillScreen({
   canDiscount,
   canPickCustomer,
   canAddCustomer,
+  receipt,
   initial,
   onDraft,
   onNewBill,
@@ -1071,6 +1075,7 @@ function TillScreen({
         <PrintArea>
           <Receipt
             sale={printing.sale}
+            settings={receipt}
             duplicate={printing.duplicate}
             printedAt={printing.printedAt}
           />

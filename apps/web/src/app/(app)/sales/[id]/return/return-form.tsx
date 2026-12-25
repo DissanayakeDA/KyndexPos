@@ -10,6 +10,7 @@ import {
   fromCents,
   fromThousandths,
   planReturn,
+  type ReceiptSettings,
   type SaleDetail,
   type SaleLine,
   type SaleReturn,
@@ -77,9 +78,12 @@ export function ReturnForm({
   sale,
   kind,
   approvers,
+  settings,
 }: {
   sale: SaleDetail;
   kind: SaleReturnKind;
+  /** What the shop prints on its slips. */
+  settings: ReceiptSettings | null;
   /** Admins who can approve, when the user needs approval. Null otherwise. */
   approvers: Approver[] | null;
 }) {
@@ -232,6 +236,7 @@ export function ReturnForm({
       <ReturnDone
         sale={done.sale}
         saleReturn={done.saleReturn}
+        settings={settings}
         slip={slip}
         onPrintAgain={() => {
           setSlip({ duplicate: true, printedAt: new Date().toISOString() });
@@ -597,11 +602,13 @@ export function ReturnForm({
 function ReturnDone({
   sale,
   saleReturn,
+  settings,
   slip,
   onPrintAgain,
 }: {
   sale: SaleDetail;
   saleReturn: SaleReturn;
+  settings: ReceiptSettings | null;
   slip: { duplicate: boolean; printedAt?: string } | null;
   onPrintAgain: () => void;
 }) {
@@ -682,7 +689,7 @@ function ReturnDone({
           </span>
         </div>
         <div className="receipt-paper">
-          <ReturnSlip sale={sale} saleReturn={saleReturn} />
+          <ReturnSlip sale={sale} saleReturn={saleReturn} settings={settings} />
         </div>
       </div>
       {slip ? (
@@ -690,6 +697,7 @@ function ReturnDone({
           <ReturnSlip
             sale={sale}
             saleReturn={saleReturn}
+            settings={settings}
             duplicate={slip.duplicate}
             printedAt={slip.printedAt}
           />
