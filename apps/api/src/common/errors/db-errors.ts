@@ -53,6 +53,24 @@ const UNIQUE_CONSTRAINT_ERRORS: Record<string, () => ApiError> = {
       'phone',
       'Another customer in this shop already has this phone number',
     ),
+  suppliers_shop_name_key: () =>
+    fieldConflict(
+      'SUPPLIER_NAME_TAKEN',
+      'name',
+      'This shop already has a supplier with this name',
+    ),
+  goods_receipts_supplier_invoice_key: () =>
+    fieldConflict(
+      'SUPPLIER_INVOICE_TAKEN',
+      'supplierInvoiceNo',
+      'This invoice from the supplier is already entered',
+    ),
+  cheques_issued_number_key: () =>
+    fieldConflict(
+      'CHEQUE_NUMBER_TAKEN',
+      'payment.cheque.number',
+      'A cheque with this number from this bank is already entered',
+    ),
   product_categories_shop_name_key: () =>
     fieldConflict(
       'CATEGORY_NAME_TAKEN',

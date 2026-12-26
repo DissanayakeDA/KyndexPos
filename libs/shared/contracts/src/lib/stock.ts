@@ -86,8 +86,8 @@ export function adjustmentReasonsFor(
       );
 }
 
-/** A calendar date, `YYYY-MM-DD`. */
-const dateSchema = (label: string) =>
+/** A calendar date, `YYYY-MM-DD`. `label` completes "Enter … as a date". */
+export const calendarDateSchema = (label: string) =>
   z.iso.date({ error: `Enter ${label} as a date` });
 
 export const batchCodeSchema = z
@@ -105,22 +105,23 @@ const batchDetailFields = {
   /** The supplier's batch or lot number, as printed on the goods. */
   code: batchCodeSchema.optional(),
   supplierName: supplierNameSchema.optional(),
-  expiryDate: dateSchema('the expiry date').optional(),
-  manufacturedDate: dateSchema('the manufacture date').optional(),
+  expiryDate: calendarDateSchema('the expiry date').optional(),
+  manufacturedDate: calendarDateSchema('the manufacture date').optional(),
   buyingPrice: moneySchema('the buying price'),
   wholesalePrice: moneySchema('the wholesale price'),
   retailPrice: moneySchema('the retail price'),
   sellingPrice: moneySchema('our price'),
 };
 
-interface BatchPrices {
+export interface BatchPrices {
   retailPrice: string;
   sellingPrice: string;
   expiryDate?: string;
   manufacturedDate?: string;
 }
 
-function checkBatch(value: BatchPrices, ctx: z.RefinementCtx): void {
+/** Our price within the MRP, and the expiry date not before the manufacture date. */
+export function checkBatch(value: BatchPrices, ctx: z.RefinementCtx): void {
   if (Number(value.sellingPrice) > Number(value.retailPrice)) {
     ctx.addIssue({
       code: 'custom',
@@ -142,7 +143,7 @@ function checkBatch(value: BatchPrices, ctx: z.RefinementCtx): void {
 }
 
 /** Positive quantity: at least 0.001. */
-const positiveQuantity = (label: string) =>
+export const positiveQuantity = (label: string) =>
   quantitySchema(label).refine(
     (value) => Number(value) > 0,
     `Enter ${label} above zero`,

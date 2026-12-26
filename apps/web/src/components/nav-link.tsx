@@ -10,7 +10,9 @@ import {
   IconLayoutGrid,
   IconListDetails,
   IconPackage,
+  IconPackageImport,
   IconReceipt,
+  IconTruck,
   IconUserCircle,
   IconUsers,
 } from '@tabler/icons-react';
@@ -26,6 +28,8 @@ const ICONS = {
   products: IconPackage,
   categories: IconCategory,
   stock: IconHistory,
+  'goods-received': IconPackageImport,
+  suppliers: IconTruck,
   staff: IconUsers,
   receipt: IconFileInvoice,
   shops: IconBuildingStore,

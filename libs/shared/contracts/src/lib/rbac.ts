@@ -46,6 +46,10 @@ export const PERMISSIONS = [
   'inventory:receive',
   'inventory:adjust',
   'inventory:transfer',
+  // Suppliers
+  'suppliers:read',
+  'suppliers:manage',
+  'suppliers:pay',
   // Reporting
   'reports:read',
 ] as const;
@@ -58,6 +62,7 @@ export type PermissionGroup =
   | 'Customers'
   | 'Catalogue'
   | 'Inventory'
+  | 'Suppliers'
   | 'Reporting';
 
 export const PERMISSION_DETAILS: Record<
@@ -167,6 +172,23 @@ export const PERMISSION_DETAILS: Record<
     description: 'Move stock between locations.',
     group: 'Inventory',
   },
+  'suppliers:read': {
+    label: 'View suppliers',
+    description:
+      'See suppliers, what the shop owes them, and goods received notes with buying prices. With “Add inventory records”, enter GRNs.',
+    group: 'Suppliers',
+  },
+  'suppliers:manage': {
+    label: 'Manage suppliers',
+    description: 'Add and edit suppliers.',
+    group: 'Suppliers',
+  },
+  'suppliers:pay': {
+    label: 'Pay suppliers',
+    description:
+      'Record payments to suppliers in cash, by bank transfer or by cheque, when entering a GRN or later.',
+    group: 'Suppliers',
+  },
   'reports:read': {
     label: 'View reports',
     description: 'See sales and inventory reports.',
@@ -211,6 +233,9 @@ export const ASSIGNABLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'products:manage',
     'inventory:adjust',
     'inventory:transfer',
+    'suppliers:read',
+    'suppliers:manage',
+    'suppliers:pay',
     'reports:read',
   ],
 };

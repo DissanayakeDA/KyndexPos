@@ -69,12 +69,25 @@ async function refreshSession(
  *    with a valid token. Refreshed cookies are applied to both the incoming request
  *    (seen by Server Components) and the response (stored by the browser).
  * 2. Sends signed-out users to /login, and signed-in users away from /login.
+ *    Only page loads (GET) are redirected. Server Actions are POSTs fetched by the
+ *    page itself: the browser follows a redirect to another page, which cannot
+ *    answer the action, and Next.js fails with "An unexpected response was received
+ *    from the server". Actions check the session through the API instead.
  *
  * Authorization (roles and permissions) is enforced by the API and by each page,
  * not here.
  */
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
+  const isPageLoad = request.method === 'GET' || request.method === 'HEAD';
+
+  // Signing in (or setting a first password) starts a new session. Leave any old
+  // session's cookies to that action: refreshing them here could keep the previous
+  // user signed in on a shared till.
+  if (!isPageLoad && matches(pathname, GUEST_ONLY_PATHS)) {
+    return NextResponse.next();
+  }
+
   const accessToken = request.cookies.get(COOKIE.accessToken)?.value;
   const refreshToken = request.cookies.get(COOKIE.refreshToken)?.value;
   const username = request.cookies.get(COOKIE.username)?.value;
@@ -99,7 +112,7 @@ export async function proxy(request: NextRequest) {
   }
 
   let response: NextResponse;
-  if (!signedIn && !matches(pathname, PUBLIC_PATHS)) {
+  if (isPageLoad && !signedIn && !matches(pathname, PUBLIC_PATHS)) {
     const loginUrl = new URL('/login', request.url);
     if (pathname !== '/')
       loginUrl.searchParams.set(
@@ -107,7 +120,7 @@ export async function proxy(request: NextRequest) {
         safeRedirectPath(`${pathname}${search}`),
       );
     response = NextResponse.redirect(loginUrl);
-  } else if (signedIn && matches(pathname, GUEST_ONLY_PATHS)) {
+  } else if (isPageLoad && signedIn && matches(pathname, GUEST_ONLY_PATHS)) {
     response = NextResponse.redirect(
       new URL(
         safeRedirectPath(request.nextUrl.searchParams.get('next')),
