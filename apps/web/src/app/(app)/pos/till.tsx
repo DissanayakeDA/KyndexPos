@@ -61,6 +61,7 @@ import {
   type TillDraft,
   updateBill,
 } from '../../../lib/till-draft';
+import { revealOption, stepOption } from '../../../lib/listbox';
 import { useInBrowser } from '../../../lib/use-in-browser';
 import {
   completeSaleAction,
@@ -1101,6 +1102,7 @@ function ProductSearch({
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const latest = useRef('');
+  const listRef = useRef<HTMLUListElement>(null);
 
   useEffect(() => {
     const query = text.trim();
@@ -1127,12 +1129,11 @@ function ProductSearch({
   };
 
   const onKeyDown = async (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'ArrowDown') {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
-      setActive((index) => Math.min(index + 1, results.length - 1));
-    } else if (event.key === 'ArrowUp') {
-      event.preventDefault();
-      setActive((index) => Math.max(index - 1, 0));
+      const next = stepOption(active, event.key, results.length);
+      setActive(next);
+      revealOption(listRef.current, next);
     } else if (event.key === 'Escape') {
       setOpen(false);
     } else if (event.key === 'Enter') {
@@ -1184,7 +1185,12 @@ function ProductSearch({
       />
       {error ? <span className="field__error">{error}</span> : null}
       {open && shown.length > 0 ? (
-        <ul className="till-results" role="listbox" aria-label="Products">
+        <ul
+          ref={listRef}
+          className="till-results"
+          role="listbox"
+          aria-label="Products"
+        >
           {shown.map((product, index) => {
             const options = priceOptions(product.batches, tier);
             const out = options.length === 0;
