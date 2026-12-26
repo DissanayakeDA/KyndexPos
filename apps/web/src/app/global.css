@@ -1630,6 +1630,11 @@ textarea.input {
   margin-left: auto;
 }
 
+.till-bills__cash {
+  flex: none;
+  height: 36px;
+}
+
 .till-search {
   position: relative;
   display: grid;
@@ -1728,6 +1733,48 @@ textarea.input {
 .till-tier__option[aria-pressed='true'] {
   background: var(--brand);
   color: var(--on-color);
+}
+
+/* A button group that wraps onto more lines when there is no room. */
+.till-tier--wrap {
+  flex-wrap: wrap;
+  height: auto;
+  min-height: 44px;
+  justify-self: start;
+  align-self: start;
+  max-width: 100%;
+}
+
+.till-tier--wrap .till-tier__option {
+  min-height: 42px;
+}
+
+/* Cash in and out of the drawer. */
+.cash-form {
+  display: grid;
+  gap: 18px;
+  max-width: 560px;
+}
+
+.cash-form__amount {
+  max-width: 220px;
+  font-size: 20px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.cash-form__actions {
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.cash-note {
+  max-width: 320px;
+  overflow-wrap: anywhere;
+}
+
+.table tr.row--new td {
+  background: var(--surface-muted);
 }
 
 .till__notice {

@@ -85,7 +85,11 @@ export function shopToday(now = new Date()): string {
 }
 
 /** Rows made on these shop-local dates, both inclusive. */
-function createdBetween(column: PgColumn, from?: string, to?: string): SQL[] {
+export function createdBetween(
+  column: PgColumn,
+  from?: string,
+  to?: string,
+): SQL[] {
   const conditions: SQL[] = [];
   if (from)
     conditions.push(

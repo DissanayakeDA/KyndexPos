@@ -35,6 +35,7 @@ export const PERMISSIONS = [
   'sales:read-all',
   'sales:void',
   'sales:discount',
+  'cash:manage',
   // Customers
   'customers:read',
   'customers:manage',
@@ -130,6 +131,12 @@ export const PERMISSION_DETAILS: Record<
     label: 'Give discounts',
     description:
       'Give item discounts and waive small amounts off a bill (151 → 150).',
+    group: 'Sales',
+  },
+  'cash:manage': {
+    label: 'Cash in and out without approval',
+    description:
+      'Put cash into the drawer or take it out without an admin’s PIN, and see every cash movement of the shop. Without it, cashiers need an admin to approve each one.',
     group: 'Sales',
   },
   'customers:read': {
@@ -230,6 +237,7 @@ export const ASSIGNABLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'sales:discount',
     'sales:read-all',
     'sales:void',
+    'cash:manage',
     'products:manage',
     'inventory:adjust',
     'inventory:transfer',

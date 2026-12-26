@@ -3,6 +3,7 @@
 import {
   IconAddressBook,
   IconBuildingStore,
+  IconCash,
   IconCashRegister,
   IconCategory,
   IconFileInvoice,
@@ -24,6 +25,7 @@ const ICONS = {
   dashboard: IconLayoutGrid,
   billing: IconCashRegister,
   sales: IconReceipt,
+  cash: IconCash,
   customers: IconAddressBook,
   products: IconPackage,
   categories: IconCategory,

@@ -2,6 +2,7 @@ export * from './lib/api';
 export * from './lib/approvals';
 export * from './lib/audit';
 export * from './lib/auth';
+export * from './lib/cash';
 export * from './lib/customers';
 export * from './lib/errors';
 export * from './lib/health';

@@ -31,6 +31,8 @@ export const AUDIT_ACTIONS = [
   'sale.reprinted',
   'sale.voided',
   'sale.refunded',
+  'cash.put_in',
+  'cash.taken_out',
   'approval.denied',
   'approval_pin.set',
   'approval_pin.removed',

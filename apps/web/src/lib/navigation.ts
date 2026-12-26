@@ -6,6 +6,7 @@ export type NavIcon =
   | 'dashboard'
   | 'billing'
   | 'sales'
+  | 'cash'
   | 'customers'
   | 'products'
   | 'categories'
@@ -64,6 +65,12 @@ export const NAVIGATION: NavSection[] = [
         label: 'Sales',
         icon: 'sales',
         permissions: ['sales:read-own'],
+      },
+      {
+        href: '/cash',
+        label: 'Cash in and out',
+        icon: 'cash',
+        permissions: ['sales:create'],
       },
       {
         href: '/customers',

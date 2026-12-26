@@ -11,6 +11,7 @@ import {
   IconTrash,
   IconX,
 } from '@tabler/icons-react';
+import Link from 'next/link';
 import {
   type KeyboardEvent,
   type ReactNode,
@@ -214,6 +215,15 @@ function BillTabs({
         <IconPlus size={16} stroke={1.75} aria-hidden="true" />
         New bill (F4)
       </button>
+      {/* Open bills are kept in this tab, so they are here on coming back. */}
+      <Link
+        href="/cash/new"
+        className="button button--secondary till-bills__cash"
+        title="Put cash into the drawer or take it out"
+      >
+        <IconCash size={16} stroke={1.75} aria-hidden="true" />
+        Cash in/out
+      </Link>
     </div>
   );
 }

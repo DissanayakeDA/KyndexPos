@@ -18,6 +18,7 @@ import {
   toCents,
   toThousandths,
 } from '@kyndex-pos/shared-contracts';
+import { ApprovalFields } from '../../../../../components/approval-fields';
 import { PrintArea, printSoon } from '../../../../../components/print';
 import { ReturnSlip } from '../../../../../components/receipt';
 import {
@@ -25,6 +26,7 @@ import {
   formatMoney,
   formatQuantity,
 } from '../../../../../components/ui';
+import { firstApprover, missingApproval } from '../../../../../lib/approval';
 import { checkQuantity } from '../../../pos/till-math';
 import { createReturnAction } from '../../actions';
 
@@ -88,9 +90,7 @@ export function ReturnForm({
   approvers: Approver[] | null;
 }) {
   const isVoid = kind === 'void';
-  const [approverId, setApproverId] = useState(() =>
-    approvers?.length === 1 ? (approvers[0]?.id ?? '') : '',
-  );
+  const [approverId, setApproverId] = useState(() => firstApprover(approvers));
   const [pin, setPin] = useState('');
   const pinRef = useRef<HTMLInputElement>(null);
   const [clientRef] = useState(() => crypto.randomUUID());
@@ -175,10 +175,7 @@ export function ReturnForm({
       return;
     }
     if (approvers) {
-      const missing: Record<string, string> = {};
-      if (!approverId) missing['approval.approverId'] = 'Choose the admin';
-      if (!/^\d{4,6}$/.test(pin))
-        missing['approval.pin'] = 'The admin types their PIN';
+      const missing = missingApproval(approverId, pin);
       if (Object.keys(missing).length > 0) {
         setFieldErrors(missing);
         setError('An admin must approve this with their PIN');
@@ -501,79 +498,23 @@ export function ReturnForm({
             </p>
           ) : null}
           {approvers ? (
-            <fieldset className="return-approval">
-              <legend>Admin approval</legend>
-              {approvers.length === 0 ? (
-                <Alert tone="warn">
-                  No admin of this shop has an approval PIN yet. An admin sets
-                  one on their Account page.
-                </Alert>
-              ) : (
-                <>
-                  <div className="field">
-                    <label htmlFor="approval-admin">Admin</label>
-                    <select
-                      id="approval-admin"
-                      className="select"
-                      value={approverId}
-                      aria-invalid={
-                        fieldErrors['approval.approverId'] ? true : undefined
-                      }
-                      onChange={(event) => {
-                        setApproverId(event.target.value);
-                        setFieldErrors(
-                          ({ 'approval.approverId': _dropped, ...rest }) =>
-                            rest,
-                        );
-                      }}
-                    >
-                      <option value="">Choose the admin…</option>
-                      {approvers.map((approver) => (
-                        <option key={approver.id} value={approver.id}>
-                          {approver.fullName}
-                        </option>
-                      ))}
-                    </select>
-                    {fieldErrors['approval.approverId'] ? (
-                      <span className="field__error" role="alert">
-                        {fieldErrors['approval.approverId']}
-                      </span>
-                    ) : null}
-                  </div>
-                  <div className="field">
-                    <label htmlFor="approval-pin">Admin PIN</label>
-                    <input
-                      ref={pinRef}
-                      id="approval-pin"
-                      className="input return-approval__pin"
-                      type="password"
-                      inputMode="numeric"
-                      autoComplete="off"
-                      maxLength={6}
-                      value={pin}
-                      aria-invalid={
-                        fieldErrors['approval.pin'] ? true : undefined
-                      }
-                      aria-describedby="approval-pin-hint"
-                      onChange={(event) => {
-                        setPin(event.target.value.replace(/\D/g, ''));
-                        setFieldErrors(
-                          ({ 'approval.pin': _dropped, ...rest }) => rest,
-                        );
-                      }}
-                    />
-                    {fieldErrors['approval.pin'] ? (
-                      <span className="field__error" role="alert">
-                        {fieldErrors['approval.pin']}
-                      </span>
-                    ) : null}
-                    <span id="approval-pin-hint" className="field__hint">
-                      The admin types it. It is checked once and not kept here.
-                    </span>
-                  </div>
-                </>
-              )}
-            </fieldset>
+            <ApprovalFields
+              approvers={approvers}
+              approverId={approverId}
+              pin={pin}
+              errors={fieldErrors}
+              pinRef={pinRef}
+              onApproverChange={(id) => {
+                setApproverId(id);
+                setFieldErrors(
+                  ({ 'approval.approverId': _dropped, ...rest }) => rest,
+                );
+              }}
+              onPinChange={(digits) => {
+                setPin(digits);
+                setFieldErrors(({ 'approval.pin': _dropped, ...rest }) => rest);
+              }}
+            />
           ) : null}
           {error ? <Alert tone="error">{error}</Alert> : null}
           <button
