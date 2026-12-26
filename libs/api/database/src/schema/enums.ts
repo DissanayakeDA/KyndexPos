@@ -12,6 +12,7 @@ import {
   SHOP_STATUSES,
   STOCK_ADJUSTMENT_REASONS,
   STOCK_MOVEMENT_TYPES,
+  SUPPLIER_ENTRY_TYPES,
   USER_STATUSES,
 } from '@kyndex-pos/shared-contracts';
 
@@ -38,6 +39,10 @@ export const saleReturnKindEnum = pgEnum('sale_return_kind', SALE_RETURN_KINDS);
 export const customerEntryTypeEnum = pgEnum(
   'customer_entry_type',
   CUSTOMER_ENTRY_TYPES,
+);
+export const supplierEntryTypeEnum = pgEnum(
+  'supplier_entry_type',
+  SUPPLIER_ENTRY_TYPES,
 );
 export const receiptLanguageEnum = pgEnum(
   'receipt_language',

@@ -10,6 +10,8 @@ export type NavIcon =
   | 'products'
   | 'categories'
   | 'stock'
+  | 'goods-received'
+  | 'suppliers'
   | 'staff'
   | 'receipt'
   | 'shops'
@@ -91,6 +93,18 @@ export const NAVIGATION: NavSection[] = [
   {
     label: 'Inventory',
     items: [
+      {
+        href: '/grn',
+        label: 'Goods received',
+        icon: 'goods-received',
+        permissions: ['suppliers:read'],
+      },
+      {
+        href: '/suppliers',
+        label: 'Suppliers',
+        icon: 'suppliers',
+        permissions: ['suppliers:read'],
+      },
       {
         href: '/stock',
         label: 'Stock history',

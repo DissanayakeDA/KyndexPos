@@ -14,4 +14,5 @@ export * from './lib/returns';
 export * from './lib/sales';
 export * from './lib/shops';
 export * from './lib/stock';
+export * from './lib/suppliers';
 export * from './lib/users';

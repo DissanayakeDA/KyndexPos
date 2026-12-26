@@ -148,7 +148,7 @@ describe('navigationFor', () => {
     ]);
   });
 
-  it('shows an admin staff and receipt settings but not shops or audit logs', () => {
+  it('shows an admin goods received, suppliers, staff and receipt settings but not shops or audit logs', () => {
     expect(hrefs(resolvePermissions('admin'))).toEqual([
       '/dashboard',
       '/pos',
@@ -156,6 +156,8 @@ describe('navigationFor', () => {
       '/customers',
       '/products',
       '/categories',
+      '/grn',
+      '/suppliers',
       '/stock',
       '/users',
       '/receipt-settings',
@@ -171,6 +173,8 @@ describe('navigationFor', () => {
       '/customers',
       '/products',
       '/categories',
+      '/grn',
+      '/suppliers',
       '/stock',
       '/users',
       '/shops',

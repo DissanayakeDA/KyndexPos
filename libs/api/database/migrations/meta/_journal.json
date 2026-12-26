@@ -50,6 +50,13 @@
       "when": 1798186393908,
       "tag": "0006_receipt_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798190071037,
+      "tag": "0007_suppliers_and_grn",
+      "breakpoints": true
     }
   ]
 }

@@ -2443,3 +2443,203 @@ textarea.input {
   text-decoration: line-through;
   color: var(--muted);
 }
+
+/* ── Suppliers and goods received ──────────────────────────────────────────── */
+.link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.details-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 14px 20px;
+  margin: 0;
+  font-size: 14px;
+}
+
+.details-grid dt {
+  margin-bottom: 2px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.details-grid dd {
+  margin: 0;
+}
+
+.grn-search-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.grn-search-row .till-search {
+  flex: 1;
+}
+
+.grn-search-row > .button {
+  height: 44px;
+}
+
+.grn-notice {
+  padding: 0 20px 14px;
+}
+
+.grn-lines td {
+  vertical-align: top;
+}
+
+.grn-lines__item {
+  min-width: 180px;
+}
+
+.grn-lines__amount {
+  padding-top: 15px;
+}
+
+.grn-cell {
+  min-width: 96px;
+}
+
+.grn-input {
+  width: 100%;
+  height: 34px;
+  padding: 4px 8px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.grn-input--date {
+  min-width: 140px;
+  text-align: left;
+}
+
+.grn-cell__error {
+  display: block;
+  max-width: 170px;
+  margin-top: 4px;
+  font-size: 12px;
+  white-space: normal;
+}
+
+.grn-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 16px 20px;
+  border-top: 1px solid var(--border);
+}
+
+.grn-footer__note {
+  flex: 1 1 320px;
+  max-width: 560px;
+}
+
+.grn-footer__total {
+  display: grid;
+  justify-items: end;
+  align-content: start;
+  gap: 6px;
+  text-align: right;
+}
+
+/* A GRN on paper. The page has no margins (see the print styles), so the
+   padding is the margin, small enough for a receipt roll. */
+.grn-paper {
+  padding: 6mm;
+  color: #000;
+  background: #fff;
+  font-family: var(--font);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.grn-paper__shop {
+  text-align: center;
+}
+
+.grn-paper__shop strong {
+  font-size: 15px;
+}
+
+.grn-paper__title {
+  margin: 10px 0 8px;
+  font-size: 14px;
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.grn-paper__facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 4px 12px;
+  margin: 0 0 10px;
+}
+
+.grn-paper__facts dt {
+  font-size: 10px;
+  text-transform: uppercase;
+}
+
+.grn-paper__facts dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.grn-paper__items {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.grn-paper__items th,
+.grn-paper__items td {
+  padding: 4px 3px;
+  border-bottom: 1px solid #000;
+  text-align: left;
+  vertical-align: top;
+}
+
+.grn-paper__items .num {
+  text-align: right;
+}
+
+.grn-paper__items tfoot th {
+  border-bottom: 2px solid #000;
+  font-size: 13px;
+}
+
+.grn-paper__sub {
+  font-size: 10px;
+}
+
+.grn-paper__note {
+  margin: 8px 0 0;
+}
+
+.grn-paper__signatures {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  margin-top: 36px;
+}
+
+.grn-paper__signatures div {
+  padding-top: 4px;
+  border-top: 1px dotted #000;
+  text-align: center;
+}
+
+.grn-paper__footer {
+  margin-top: 14px;
+  font-size: 10px;
+  text-align: center;
+}
