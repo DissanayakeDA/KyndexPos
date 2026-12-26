@@ -49,6 +49,7 @@ export const PERMISSIONS = [
   // Suppliers
   'suppliers:read',
   'suppliers:manage',
+  'suppliers:pay',
   // Reporting
   'reports:read',
 ] as const;
@@ -182,6 +183,12 @@ export const PERMISSION_DETAILS: Record<
     description: 'Add and edit suppliers.',
     group: 'Suppliers',
   },
+  'suppliers:pay': {
+    label: 'Pay suppliers',
+    description:
+      'Record payments to suppliers in cash, by bank transfer or by cheque, when entering a GRN or later.',
+    group: 'Suppliers',
+  },
   'reports:read': {
     label: 'View reports',
     description: 'See sales and inventory reports.',
@@ -228,6 +235,7 @@ export const ASSIGNABLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'inventory:transfer',
     'suppliers:read',
     'suppliers:manage',
+    'suppliers:pay',
     'reports:read',
   ],
 };

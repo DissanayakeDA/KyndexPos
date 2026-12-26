@@ -3,11 +3,13 @@
 import { redirect } from 'next/navigation';
 import {
   createSupplierRequestSchema,
+  type RecordSupplierPaymentInput,
+  recordSupplierPaymentRequestSchema,
   type Supplier,
   updateSupplierRequestSchema,
 } from '@kyndex-pos/shared-contracts';
 import type { FormState } from '../../../components/form';
-import { apiFetch } from '../../../lib/api/client';
+import { apiFetch, ApiRequestError } from '../../../lib/api/client';
 import {
   formError,
   formValues,
@@ -65,4 +67,37 @@ export async function updateSupplierAction(
     return formError(error, safeValues(values));
   }
   redirect(`/suppliers/${id}?saved=1`);
+}
+
+export type PaymentActionResult =
+  | { ok: true; balance: string }
+  | { ok: false; error: string; fieldErrors?: Record<string, string> };
+
+/** Pays the supplier on account: takes it off what the shop owes them. */
+export async function recordSupplierPaymentAction(
+  id: string,
+  input: RecordSupplierPaymentInput,
+): Promise<PaymentActionResult> {
+  const parsed = recordSupplierPaymentRequestSchema.safeParse(input);
+  if (!parsed.success)
+    return {
+      ok: false,
+      error: 'Check the highlighted fields',
+      fieldErrors: zodFieldErrors(parsed.error),
+    };
+  try {
+    const supplier = await apiFetch<Supplier>(`${supplierPath(id)}/payments`, {
+      method: 'POST',
+      body: parsed.data,
+    });
+    return { ok: true, balance: supplier.balance };
+  } catch (error) {
+    if (error instanceof ApiRequestError)
+      return {
+        ok: false,
+        error: error.message,
+        fieldErrors: error.fieldErrors,
+      };
+    throw error;
+  }
 }

@@ -4,8 +4,10 @@ import { notFound } from 'next/navigation';
 import {
   defaultReceiptSettings,
   formatGrnNumber,
+  fromCents,
   type GoodsReceipt,
   receiptHeading,
+  toCents,
 } from '@kyndex-pos/shared-contracts';
 import { BatchName, ExpiryDate } from '../../../../components/stock';
 import {
@@ -18,6 +20,7 @@ import {
 } from '../../../../components/ui';
 import { apiFetch, ApiRequestError } from '../../../../lib/api/client';
 import { can, getCurrentUser } from '../../../../lib/auth/session';
+import { describePayment } from '../../../../lib/payment-text';
 import { loadReceiptSettings } from '../../../../lib/receipt-settings';
 import { formatDate } from '../../../../lib/stock';
 import { PrintGrnButton } from '../print-grn-button';
@@ -56,6 +59,8 @@ export default async function GrnPage({
     defaultReceiptSettings(receipt.shop);
   const { name, addressLines, phone } = receiptHeading(settings);
   const canReceive = can(user, 'inventory:receive') && user.shop !== null;
+  const paid = toCents(receipt.paid);
+  const owedForGrn = fromCents(toCents(receipt.total) - paid);
 
   return (
     <>
@@ -93,8 +98,12 @@ export default async function GrnPage({
           <Alert tone="success">
             {formatGrnNumber(receipt.number)} saved. {receipt.lines.length}{' '}
             {receipt.lines.length === 1 ? 'item was' : 'items were'} received
-            into stock, and {formatMoney(receipt.total)} was added to what the
-            shop owes {receipt.supplier.name}.
+            into stock.{' '}
+            {paid === 0
+              ? `${formatMoney(receipt.total)} was added to what the shop owes ${receipt.supplier.name}.`
+              : toCents(owedForGrn) === 0
+                ? `${formatMoney(receipt.paid)} was paid in full: nothing was added to what the shop owes.`
+                : `${formatMoney(receipt.paid)} was paid, and ${formatMoney(owedForGrn)} was added to what the shop owes ${receipt.supplier.name}.`}
           </Alert>
         ) : null}
 
@@ -138,6 +147,14 @@ export default async function GrnPage({
                 <dd>
                   <strong>{formatMoney(receipt.total)}</strong>
                 </dd>
+              </div>
+              <div>
+                <dt>Paid with it</dt>
+                <dd>{paid === 0 ? 'Nothing' : formatMoney(receipt.paid)}</dd>
+              </div>
+              <div>
+                <dt>Added to what is owed</dt>
+                <dd>{formatMoney(owedForGrn)}</dd>
               </div>
             </dl>
             {receipt.note ? (
@@ -221,6 +238,32 @@ export default async function GrnPage({
             </table>
           </div>
         </div>
+
+        {receipt.payments.length > 0 ? (
+          <div className="card">
+            <div className="card__header">
+              <h2>Paid when the goods came</h2>
+            </div>
+            <div className="table-wrap">
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>How</th>
+                    <th className="num">Amount</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {receipt.payments.map((payment, index) => (
+                    <tr key={payment.cheque?.id ?? index}>
+                      <td>{describePayment(payment, { status: true })}</td>
+                      <td className="num">{formatMoney(payment.amount)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ) : null}
       </div>
     </>
   );

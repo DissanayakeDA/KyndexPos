@@ -12,8 +12,15 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 import { primaryId, timestamps } from './columns';
-import { productUnitEnum, supplierEntryTypeEnum } from './enums';
+import {
+  chequeDirectionEnum,
+  chequeStatusEnum,
+  productUnitEnum,
+  supplierEntryTypeEnum,
+  supplierPaymentMethodEnum,
+} from './enums';
 import { products, stockBatches } from './products';
+import { customers } from './sales';
 import { shops } from './shops';
 import { users } from './users';
 
@@ -132,8 +139,54 @@ export const goodsReceiptItems = pgTable(
 );
 
 /**
+ * Cheques the shop issues to suppliers and receives from customers. A cheque
+ * counts as paid when handed over; if it bounces or is cancelled, its amount is
+ * owed again. The shop's own cheque numbers are unique per bank.
+ */
+export const cheques = pgTable(
+  'cheques',
+  {
+    id: primaryId(),
+    shopId: uuid()
+      .notNull()
+      .references(() => shops.id, { onDelete: 'restrict' }),
+    direction: chequeDirectionEnum().notNull(),
+    status: chequeStatusEnum().notNull().default('pending'),
+    /** Who it was issued to. */
+    supplierId: uuid().references(() => suppliers.id, { onDelete: 'restrict' }),
+    /** Who it was received from. */
+    customerId: uuid().references(() => customers.id, { onDelete: 'restrict' }),
+    number: text().notNull(),
+    bank: text().notNull(),
+    /** The date written on it: later than the day given for a post-dated cheque. */
+    chequeDate: date({ mode: 'string' }).notNull(),
+    amount: money().notNull(),
+    statusChangedAt: timestamp({ withTimezone: true, mode: 'date' }),
+    statusChangedBy: uuid().references(() => users.id, {
+      onDelete: 'set null',
+    }),
+    createdBy: uuid().references(() => users.id, { onDelete: 'set null' }),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex('cheques_issued_number_key')
+      .on(t.shopId, sql`lower(${t.bank})`, t.number)
+      .where(sql`${t.direction} = 'issued'`),
+    index('cheques_shop_status_date_idx').on(t.shopId, t.status, t.chequeDate),
+    index('cheques_supplier_id_idx').on(t.supplierId),
+    index('cheques_customer_id_idx').on(t.customerId),
+    check('cheques_amount_positive', sql`${t.amount} > 0`),
+    check(
+      'cheques_party',
+      sql`(${t.direction} = 'issued' and ${t.supplierId} is not null and ${t.customerId} is null) or (${t.direction} = 'received' and ${t.customerId} is not null and ${t.supplierId} is null)`,
+    ),
+  ],
+);
+
+/**
  * Every change to what the shop owes a supplier: the ledger behind
- * `suppliers.balance`.
+ * `suppliers.balance`. A payment carries how it was paid; one made when the
+ * goods came also carries the GRN.
  */
 export const supplierEntries = pgTable(
   'supplier_entries',
@@ -149,10 +202,18 @@ export const supplierEntries = pgTable(
     /** Signed: positive adds to what the shop owes. */
     amount: money().notNull(),
     balanceAfter: money().notNull(),
-    /** Set for goods received. */
+    /** Set for goods received, and for a payment made with the GRN. */
     goodsReceiptId: uuid().references(() => goodsReceipts.id, {
       onDelete: 'restrict',
     }),
+    /** How a payment was made. */
+    method: supplierPaymentMethodEnum(),
+    /** The bank's reference, for a transfer. */
+    reference: text(),
+    /** The cheque, for a payment by cheque. */
+    chequeId: uuid().references(() => cheques.id, { onDelete: 'restrict' }),
+    /** Made by the form for a payment on account, so one sent twice is saved once. */
+    clientRef: uuid(),
     note: text(),
     createdBy: uuid().references(() => users.id, { onDelete: 'set null' }),
     createdAt: timestamp({ withTimezone: true, mode: 'date' })
@@ -165,7 +226,14 @@ export const supplierEntries = pgTable(
       t.createdAt,
     ),
     index('supplier_entries_shop_created_idx').on(t.shopId, t.createdAt),
-    uniqueIndex('supplier_entries_goods_receipt_id_key').on(t.goodsReceiptId),
+    // A GRN adds to what is owed once.
+    uniqueIndex('supplier_entries_goods_receipt_id_key')
+      .on(t.goodsReceiptId)
+      .where(sql`${t.type} = 'goods_received'`),
+    uniqueIndex('supplier_entries_shop_client_ref_key')
+      .on(t.shopId, t.clientRef)
+      .where(sql`${t.clientRef} is not null`),
+    index('supplier_entries_cheque_id_idx').on(t.chequeId),
     check(
       'supplier_entries_opening_adds_debt',
       // Compared as text: Postgres cannot use an enum value in the transaction that adds it.
@@ -173,7 +241,19 @@ export const supplierEntries = pgTable(
     ),
     check(
       'supplier_entries_goods_received_has_grn',
-      sql`(${t.type}::text = 'goods_received') = (${t.goodsReceiptId} is not null and ${t.amount} >= 0)`,
+      sql`${t.type}::text <> 'goods_received' or (${t.goodsReceiptId} is not null and ${t.amount} >= 0)`,
+    ),
+    check(
+      'supplier_entries_grn_entry_types',
+      sql`${t.goodsReceiptId} is null or ${t.type}::text in ('goods_received', 'payment')`,
+    ),
+    check(
+      'supplier_entries_payment_has_method',
+      sql`(${t.type}::text = 'payment') = (${t.method} is not null and ${t.amount} < 0)`,
+    ),
+    check(
+      'supplier_entries_cheque_payment',
+      sql`coalesce(${t.method} = 'cheque', false) = (${t.chequeId} is not null)`,
     ),
     check('supplier_entries_balance_not_negative', sql`${t.balanceAfter} >= 0`),
   ],
@@ -181,5 +261,6 @@ export const supplierEntries = pgTable(
 
 export type SupplierRow = typeof suppliers.$inferSelect;
 export type SupplierEntryRow = typeof supplierEntries.$inferSelect;
+export type ChequeRow = typeof cheques.$inferSelect;
 export type GoodsReceiptRow = typeof goodsReceipts.$inferSelect;
 export type GoodsReceiptItemRow = typeof goodsReceiptItems.$inferSelect;

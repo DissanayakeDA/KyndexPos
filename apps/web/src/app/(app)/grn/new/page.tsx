@@ -28,7 +28,7 @@ export default async function NewGrnPage({
     <>
       <PageHeader
         title="New GRN"
-        description="Enter a delivery from the supplier’s invoice. Each item is received as a new batch with its own prices, and the total is added to what the shop owes the supplier."
+        description="Enter a delivery from the supplier’s invoice. Each item is received as a new batch with its own prices. What is not paid now is added to what the shop owes the supplier."
         actions={
           <Link href="/grn" className="button button--secondary">
             GRNs
@@ -43,6 +43,7 @@ export default async function NewGrnPage({
         canSeeCost={can(user, 'products:manage')}
         canAddProducts={can(user, 'products:manage')}
         canAddSuppliers={can(user, 'suppliers:manage')}
+        canPay={can(user, 'suppliers:pay')}
       />
     </>
   );

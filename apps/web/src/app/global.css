@@ -2551,6 +2551,74 @@ textarea.input {
   text-align: right;
 }
 
+/* How the supplier was paid, beside what is left owed and the save buttons. */
+.grn-payment {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
+  gap: 24px;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .grn-payment {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.payment-fields__choices {
+  flex-wrap: wrap;
+  height: auto;
+  min-height: 44px;
+  justify-self: start;
+  align-self: start;
+  max-width: 100%;
+}
+
+.payment-fields .checkbox {
+  margin-top: 6px;
+}
+
+.grn-payment__summary {
+  display: grid;
+  gap: 14px;
+}
+
+.grn-summary {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.grn-summary > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.grn-summary dt {
+  color: var(--muted);
+}
+
+.grn-summary dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.grn-summary__owed {
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  font-weight: 700;
+}
+
+.grn-summary__owed dt {
+  color: var(--text);
+}
+
+.grn-payment__summary .row {
+  justify-content: flex-end;
+}
+
 /* A GRN on paper. The page has no margins (see the print styles), so the
    padding is the margin, small enough for a receipt roll. */
 .grn-paper {
@@ -2615,6 +2683,11 @@ textarea.input {
 .grn-paper__items tfoot th {
   border-bottom: 2px solid #000;
   font-size: 13px;
+}
+
+.grn-paper__items .grn-paper__paid td {
+  font-size: 11px;
+  border-bottom: 1px dashed #000;
 }
 
 .grn-paper__sub {

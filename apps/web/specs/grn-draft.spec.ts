@@ -96,6 +96,47 @@ describe('grnRequest', () => {
       ],
     });
   });
+
+  it('sends nothing paid for a GRN on credit', () => {
+    const draft = draftWith([
+      { ...lineFromProduct(rice, 'k1'), quantity: '10' },
+    ]);
+    expect(grnRequest(draft).payment).toBeUndefined();
+  });
+
+  it('pays the whole total, which follows the lines', () => {
+    const draft = draftWith([
+      { ...lineFromProduct(rice, 'k1'), quantity: '10' },
+    ]);
+    expect(
+      grnRequest({ ...draft, payment: { ...draft.payment, method: 'cash' } })
+        .payment,
+    ).toEqual({ method: 'cash', amount: '12500.00' });
+  });
+
+  it('sends part of it by cheque, with the cheque’s details', () => {
+    const draft = draftWith([
+      { ...lineFromProduct(rice, 'k1'), quantity: '10' },
+    ]);
+    const payment = {
+      ...draft.payment,
+      method: 'cheque' as const,
+      full: false,
+      amount: ' 5000 ',
+      chequeNumber: ' 004512 ',
+      chequeBank: ' Bank of Ceylon ',
+      chequeDate: '2027-01-15',
+    };
+    expect(grnRequest({ ...draft, payment }).payment).toEqual({
+      method: 'cheque',
+      amount: '5000',
+      cheque: {
+        number: '004512',
+        bank: 'Bank of Ceylon',
+        chequeDate: '2027-01-15',
+      },
+    });
+  });
 });
 
 describe('keeping the draft', () => {
@@ -115,6 +156,15 @@ describe('keeping the draft', () => {
     expect(isEmptyDraft(draft)).toBe(true);
     saveGrnDraft(sessionStorage, key, draft);
     expect(sessionStorage.getItem(key)).toBeNull();
+  });
+
+  it('reads a draft saved before payments as on credit', () => {
+    const older: Record<string, unknown> = {
+      ...draftWith([lineFromProduct(rice, 'k1')]),
+    };
+    delete older['payment'];
+    sessionStorage.setItem(key, JSON.stringify(older));
+    expect(loadGrnDraft(sessionStorage, key)?.payment.method).toBe('credit');
   });
 
   it('ignores a draft it cannot read', () => {

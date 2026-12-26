@@ -5,6 +5,7 @@ import {
   type GoodsReceiptSummary,
   listGoodsReceiptsQuerySchema,
   type Paginated,
+  toCents,
 } from '@kyndex-pos/shared-contracts';
 import {
   AccessDenied,
@@ -51,7 +52,7 @@ export default async function GoodsReceivedPage({
     <>
       <PageHeader
         title="Goods received"
-        description="Deliveries from suppliers (GRNs). Each one received its items into stock and added its total to what the shop owes the supplier."
+        description="Deliveries from suppliers (GRNs). Each one received its items into stock. What was not paid on delivery was added to what the shop owes the supplier."
         actions={
           canReceive ? (
             <Link
@@ -108,6 +109,7 @@ export default async function GoodsReceivedPage({
                   {isPlatform ? <th>Shop</th> : null}
                   <th className="num">Items</th>
                   <th className="num">Total</th>
+                  <th>Paid on delivery</th>
                   <th>Entered by</th>
                 </tr>
               </thead>
@@ -135,6 +137,9 @@ export default async function GoodsReceivedPage({
                     <td className="num">{receipt.lineCount}</td>
                     <td className="num">{formatMoney(receipt.total)}</td>
                     <td>
+                      <PaidBadge receipt={receipt} />
+                    </td>
+                    <td>
                       {receipt.createdBy?.fullName ?? (
                         <span className="muted">—</span>
                       )}
@@ -159,5 +164,18 @@ export default async function GoodsReceivedPage({
         />
       </div>
     </>
+  );
+}
+
+/** Whether the GRN was paid when the goods came: in full, in part, or not at all. */
+function PaidBadge({ receipt }: { receipt: GoodsReceiptSummary }) {
+  const paid = toCents(receipt.paid);
+  if (paid >= toCents(receipt.total))
+    return <span className="badge badge--ok">Paid</span>;
+  if (paid === 0) return <span className="badge badge--warn">On credit</span>;
+  return (
+    <span className="badge badge--info" title="Paid when the goods came">
+      {formatMoney(receipt.paid)} paid
+    </span>
   );
 }

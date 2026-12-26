@@ -1,8 +1,11 @@
 import {
   formatGrnNumber,
+  fromCents,
   type GoodsReceipt,
   type ReceiptHeading,
+  toCents,
 } from '@kyndex-pos/shared-contracts';
+import { describePayment } from '../../../lib/payment-text';
 import { formatDate } from '../../../lib/stock';
 import {
   formatDateTime,
@@ -95,6 +98,22 @@ export function GrnDocument({
             </th>
             <th className="num">{formatMoney(receipt.total)}</th>
           </tr>
+          {receipt.payments.map((payment, index) => (
+            <tr key={payment.cheque?.id ?? index} className="grn-paper__paid">
+              <td colSpan={3}>Paid: {describePayment(payment)}</td>
+              <td className="num">{formatMoney(payment.amount)}</td>
+            </tr>
+          ))}
+          {receipt.payments.length > 0 ? (
+            <tr>
+              <th colSpan={3}>On credit</th>
+              <th className="num">
+                {formatMoney(
+                  fromCents(toCents(receipt.total) - toCents(receipt.paid)),
+                )}
+              </th>
+            </tr>
+          ) : null}
         </tfoot>
       </table>
       {receipt.note ? <p className="grn-paper__note">{receipt.note}</p> : null}

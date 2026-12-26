@@ -15,6 +15,8 @@ import {
   listSupplierEntriesQuerySchema,
   type ListSuppliersQuery,
   listSuppliersQuerySchema,
+  type RecordSupplierPaymentRequest,
+  recordSupplierPaymentRequestSchema,
   type UpdateSupplierRequest,
   updateSupplierRequestSchema,
 } from '@kyndex-pos/shared-contracts';
@@ -70,7 +72,20 @@ export class SuppliersController {
     return this.suppliers.update(principal, id, body, meta);
   }
 
-  /** Goods received and what was owed when added, newest first. */
+  /** Pays the supplier on account: takes it off what the shop owes them. */
+  @Post(':id/payments')
+  @RequirePermissions('suppliers:read', 'suppliers:pay')
+  recordPayment(
+    @CurrentPrincipal() principal: Principal,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(recordSupplierPaymentRequestSchema))
+    body: RecordSupplierPaymentRequest,
+    @ReqMeta() meta: RequestMeta,
+  ) {
+    return this.suppliers.recordPayment(principal, id, body, meta);
+  }
+
+  /** Every change to what the shop owes the supplier, newest first. */
   @Get(':id/entries')
   @RequirePermissions('suppliers:read')
   listEntries(

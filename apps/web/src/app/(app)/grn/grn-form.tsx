@@ -13,8 +13,10 @@ import {
 } from 'react';
 import {
   createGoodsReceiptRequestSchema,
+  fromCents,
   GOODS_RECEIPT_MAX_LINES,
   type ProductSummary,
+  toCents,
 } from '@kyndex-pos/shared-contracts';
 import { Alert, formatMoney, formatQuantity } from '../../../components/ui';
 import {
@@ -28,8 +30,16 @@ import {
   loadGrnDraft,
   saveGrnDraft,
 } from '../../../lib/grn-draft';
+import { issueMap } from '../../../lib/issues';
 import { revealOption, stepOption } from '../../../lib/listbox';
+import {
+  emptyPayment,
+  PAYMENT_CHOICE_LABELS,
+  paidAmount,
+  type PaymentDraft,
+} from '../../../lib/supplier-payment';
 import { useInBrowser } from '../../../lib/use-in-browser';
+import { PaymentFields } from '../suppliers/payment-fields';
 import { createGoodsReceiptAction, searchGrnProductsAction } from './actions';
 
 export interface GrnFormProps {
@@ -44,6 +54,8 @@ export interface GrnFormProps {
   canSeeCost: boolean;
   canAddProducts: boolean;
   canAddSuppliers: boolean;
+  /** May record what was paid with the GRN. Otherwise all of it is owed. */
+  canPay: boolean;
 }
 
 /** Enters a delivery: the supplier, their invoice, and every item on it. */
@@ -83,18 +95,6 @@ function startDraft({
   };
 }
 
-/** Zod issues as `{ "lines.0.quantity": message }`, first message per field. */
-function issueMap(
-  issues: readonly { path: readonly PropertyKey[]; message: string }[],
-): Record<string, string> {
-  const errors: Record<string, string> = {};
-  for (const issue of issues) {
-    const key = issue.path.map(String).join('.') || 'form';
-    errors[key] ??= issue.message;
-  }
-  return errors;
-}
-
 function GrnEditor(props: GrnFormProps) {
   const {
     draftKey,
@@ -103,6 +103,7 @@ function GrnEditor(props: GrnFormProps) {
     canSeeCost,
     canAddProducts,
     canAddSuppliers,
+    canPay,
   } = props;
   const router = useRouter();
   const [draft, setDraft] = useState(() => startDraft(props));
@@ -140,6 +141,18 @@ function GrnEditor(props: GrnFormProps) {
   ) => {
     setDraft((current) => ({ ...current, [field]: value }));
     clearError(field);
+  };
+
+  const setPayment = (patch: Partial<PaymentDraft>) => {
+    setDraft((current) => ({
+      ...current,
+      payment: { ...current.payment, ...patch },
+    }));
+    setErrors((current) =>
+      Object.fromEntries(
+        Object.entries(current).filter(([key]) => !key.startsWith('payment')),
+      ),
+    );
   };
 
   const setLine = (index: number, field: keyof GrnLine, value: string) => {
@@ -195,7 +208,10 @@ function GrnEditor(props: GrnFormProps) {
   };
 
   const save = () => {
-    const input = grnRequest(draft);
+    // Someone who may not pay suppliers saves it all as owed.
+    const input = grnRequest(
+      canPay ? draft : { ...draft, payment: emptyPayment() },
+    );
     const parsed = createGoodsReceiptRequestSchema.safeParse(input);
     if (!parsed.success) {
       setErrors(issueMap(parsed.error.issues));
@@ -216,7 +232,17 @@ function GrnEditor(props: GrnFormProps) {
   };
 
   const supplier = suppliers.find((option) => option.id === draft.supplierId);
+  const supplierName = supplier?.name ?? 'the supplier';
   const total = draftTotal(draft.lines);
+  const payment = canPay ? draft.payment : emptyPayment();
+  const paid = paidAmount(payment, total);
+  /** What the GRN adds to what is owed; null while the amount paid is unclear. */
+  const owedAdded =
+    payment.method === 'credit'
+      ? total
+      : paid !== null && toCents(paid) <= toCents(total)
+        ? fromCents(toCents(total) - toCents(paid))
+        : null;
   const lineError = (index: number, field: string) =>
     errors[`lines.${index}.${field}`];
 
@@ -473,9 +499,52 @@ function GrnEditor(props: GrnFormProps) {
           <div className="grn-footer__total">
             <div className="metric__label">Total</div>
             <div className="metric__value">{formatMoney(total)}</div>
-            <div className="muted">
-              Added to what the shop owes {supplier?.name ?? 'the supplier'}.
-            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="card">
+        <div className="card__header">
+          <h2>Payment</h2>
+        </div>
+        <div className="card__body grn-payment">
+          <div>
+            {canPay ? (
+              <PaymentFields
+                idPrefix="grn-pay"
+                value={draft.payment}
+                onChange={setPayment}
+                due={total}
+                fullLabel="Pay the full total"
+                allowCredit
+                chequeDate={draft.receivedOn || today}
+                errors={errors}
+              />
+            ) : (
+              <p className="muted">
+                The total is added to what the shop owes {supplierName}. Someone
+                allowed to pay suppliers records payments from the supplier’s
+                account.
+              </p>
+            )}
+          </div>
+          <div className="grn-payment__summary">
+            <dl className="grn-summary">
+              <div>
+                <dt>Total</dt>
+                <dd>{formatMoney(total)}</dd>
+              </div>
+              {payment.method === 'credit' ? null : (
+                <div>
+                  <dt>Paid now · {PAYMENT_CHOICE_LABELS[payment.method]}</dt>
+                  <dd>{paid === null ? '—' : `− ${formatMoney(paid)}`}</dd>
+                </div>
+              )}
+              <div className="grn-summary__owed">
+                <dt>Added to what the shop owes {supplierName}</dt>
+                <dd>{owedAdded === null ? '—' : formatMoney(owedAdded)}</dd>
+              </div>
+            </dl>
             <div className="row">
               {confirmClear ? (
                 <>

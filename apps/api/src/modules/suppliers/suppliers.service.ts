@@ -22,6 +22,7 @@ import {
   type ListSupplierEntriesQuery,
   type ListSuppliersQuery,
   type Paginated,
+  type RecordSupplierPaymentRequest,
   type Supplier,
   type SupplierEntry,
   toCents,
@@ -39,8 +40,15 @@ import {
   readShopFilter,
   resolveWriteShopId,
 } from '../products/shop-scope';
+import {
+  paymentColumns,
+  paymentDetails,
+  saveSupplierPayment,
+  toPayment,
+} from './supplier-payments';
 
-const { goodsReceipts, shops, supplierEntries, suppliers, users } = schema;
+const { cheques, goodsReceipts, shops, supplierEntries, suppliers, users } =
+  schema;
 
 const supplierColumns = {
   id: suppliers.id,
@@ -253,6 +261,62 @@ export class SuppliersService {
     }
   }
 
+  /**
+   * A payment on account, today: taken off what the shop owes the supplier.
+   * Sending the same payment again (same `clientRef`) records it once.
+   */
+  async recordPayment(
+    principal: Principal,
+    id: string,
+    input: RecordSupplierPaymentRequest,
+    meta: RequestMeta,
+  ): Promise<Supplier> {
+    try {
+      await this.db.transaction(async (tx) => {
+        const supplier = await findSupplier(tx, principal, id, { lock: true });
+        const [existing] = await tx
+          .select({ id: supplierEntries.id })
+          .from(supplierEntries)
+          .where(
+            and(
+              eq(supplierEntries.shopId, supplier.shopId),
+              eq(supplierEntries.clientRef, input.clientRef),
+            ),
+          )
+          .limit(1);
+        if (existing) return;
+
+        const saved = await saveSupplierPayment(tx, {
+          supplier,
+          payment: input.payment,
+          clientRef: input.clientRef,
+          note: input.note,
+          userId: principal.userId,
+        });
+        await this.audit.record(
+          {
+            action: 'supplier.payment_recorded',
+            actorId: principal.userId,
+            shopId: supplier.shopId,
+            targetType: 'supplier',
+            targetId: id,
+            metadata: {
+              name: supplier.name,
+              ...paymentDetails(input.payment),
+              from: supplier.balance,
+              to: saved.balance,
+            },
+            meta,
+          },
+          tx,
+        );
+      });
+      return this.get(principal, id);
+    } catch (error) {
+      throw mapDatabaseError(error);
+    }
+  }
+
   /** The supplier's account, newest first. */
   async listEntries(
     principal: Principal,
@@ -267,10 +331,11 @@ export class SuppliersService {
         .select({
           id: supplierEntries.id,
           type: supplierEntries.type,
-          amount: supplierEntries.amount,
           balanceAfter: supplierEntries.balanceAfter,
           goodsReceiptId: goodsReceipts.id,
           goodsReceiptNumber: goodsReceipts.number,
+          // With the entry's amount.
+          ...paymentColumns,
           note: supplierEntries.note,
           createdById: users.id,
           createdByName: users.fullName,
@@ -281,6 +346,7 @@ export class SuppliersService {
           goodsReceipts,
           eq(goodsReceipts.id, supplierEntries.goodsReceiptId),
         )
+        .leftJoin(cheques, eq(cheques.id, supplierEntries.chequeId))
         .leftJoin(users, eq(users.id, supplierEntries.createdBy))
         .where(where)
         .orderBy(desc(supplierEntries.createdAt), desc(supplierEntries.id))
@@ -298,6 +364,7 @@ export class SuppliersService {
           row.goodsReceiptId && row.goodsReceiptNumber !== null
             ? { id: row.goodsReceiptId, number: row.goodsReceiptNumber }
             : null,
+        payment: toPayment(row),
         note: row.note,
         createdBy:
           row.createdById && row.createdByName

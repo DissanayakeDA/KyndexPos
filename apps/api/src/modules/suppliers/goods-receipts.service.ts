@@ -44,9 +44,16 @@ import type { RequestMeta } from '../../common/http/request-meta';
 import { AuditService } from '../audit/audit.service';
 import { canAccessShop, type Principal } from '../auth/principal';
 import { escapeLike, readShopFilter } from '../products/shop-scope';
+import {
+  paymentColumns,
+  paymentDetails,
+  saveSupplierPayment,
+  toPayment,
+} from './supplier-payments';
 import { findSupplier } from './suppliers.service';
 
 const {
+  cheques,
   goodsReceiptItems,
   goodsReceipts,
   products,
@@ -79,6 +86,7 @@ const summaryColumns = {
   receivedOn: goodsReceipts.receivedOn,
   lineCount: sql<number>`(select count(*) from ${goodsReceiptItems} where ${goodsReceiptItems.goodsReceiptId} = ${goodsReceipts.id})::int`,
   total: goodsReceipts.total,
+  paid: sql<string>`(select coalesce(-sum(${supplierEntries.amount}), 0)::numeric(14, 2)::text from ${supplierEntries} where ${supplierEntries.goodsReceiptId} = ${goodsReceipts.id} and ${supplierEntries.type} = 'payment')`,
   note: goodsReceipts.note,
   createdById: users.id,
   createdByName: users.fullName,
@@ -98,6 +106,7 @@ interface SummaryRow {
   receivedOn: string;
   lineCount: number;
   total: string;
+  paid: string;
   note: string | null;
   createdById: string | null;
   createdByName: string | null;
@@ -114,6 +123,7 @@ function toSummary(row: SummaryRow): GoodsReceiptSummary {
     receivedOn: row.receivedOn,
     lineCount: row.lineCount,
     total: row.total,
+    paid: row.paid,
     note: row.note,
     createdBy:
       row.createdById && row.createdByName
@@ -193,8 +203,8 @@ export class GoodsReceiptsService {
   /**
    * Saves a delivery. Each line becomes a batch with its own prices, which also
    * become the product's current prices, and the GRN's total is added to what
-   * the shop owes the supplier. Sending the same GRN again (same `clientRef`)
-   * returns the GRN already saved.
+   * the shop owes the supplier. A payment made with it is then taken off.
+   * Sending the same GRN again (same `clientRef`) returns the GRN already saved.
    */
   async create(
     principal: Principal,
@@ -207,6 +217,11 @@ export class GoodsReceiptsService {
         { path: 'receivedOn', message },
       ]);
     }
+    if (input.payment && !principal.permissions.has('suppliers:pay'))
+      throw ApiError.forbidden(
+        'FORBIDDEN',
+        'You may not pay suppliers. Save the GRN without a payment: the total is added to what the shop owes.',
+      );
 
     try {
       const id = await this.db.transaction(async (tx) => {
@@ -457,6 +472,15 @@ export class GoodsReceiptsService {
           goodsReceiptId: receipt.id,
           createdBy: principal.userId,
         });
+        // The schema keeps a payment within the total, so it cannot overpay.
+        const paid = input.payment
+          ? await saveSupplierPayment(tx, {
+              supplier: { ...supplier, balance },
+              payment: input.payment,
+              goodsReceiptId: receipt.id,
+              userId: principal.userId,
+            })
+          : null;
 
         await this.audit.record(
           {
@@ -472,8 +496,9 @@ export class GoodsReceiptsService {
               supplierInvoiceNo: input.supplierInvoiceNo ?? null,
               receivedOn: input.receivedOn,
               total,
+              payment: input.payment ? paymentDetails(input.payment) : null,
               owedFrom: supplier.balance,
-              owedTo: balance,
+              owedTo: paid?.balance ?? balance,
               lines: planned.map((plan) => ({
                 productId: plan.product.id,
                 productName: plan.product.name,
@@ -534,6 +559,17 @@ export class GoodsReceiptsService {
       .innerJoin(stockBatches, eq(stockBatches.id, goodsReceiptItems.batchId))
       .where(eq(goodsReceiptItems.goodsReceiptId, id))
       .orderBy(asc(goodsReceiptItems.lineNo));
+    const payments = await db
+      .select(paymentColumns)
+      .from(supplierEntries)
+      .leftJoin(cheques, eq(cheques.id, supplierEntries.chequeId))
+      .where(
+        and(
+          eq(supplierEntries.goodsReceiptId, id),
+          eq(supplierEntries.type, 'payment'),
+        ),
+      )
+      .orderBy(asc(supplierEntries.createdAt), asc(supplierEntries.id));
 
     return {
       ...toSummary(row),
@@ -565,6 +601,7 @@ export class GoodsReceiptsService {
         buyingPrice: line.buyingPrice,
         total: line.total,
       })),
+      payments: payments.flatMap((row) => toPayment(row) ?? []),
     };
   }
 }

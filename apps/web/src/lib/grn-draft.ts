@@ -6,6 +6,12 @@ import {
   type ProductUnit,
   toCents,
 } from '@kyndex-pos/shared-contracts';
+import {
+  emptyPayment,
+  isPaymentDraft,
+  type PaymentDraft,
+  paymentRequest,
+} from './supplier-payment';
 
 /*
  * A GRN being entered. It is kept in the tab's session storage, so leaving the
@@ -35,6 +41,8 @@ export interface GrnDraft {
   receivedOn: string;
   note: string;
   lines: GrnLine[];
+  /** Paid when the goods came. "On credit" adds the whole total to what is owed. */
+  payment: PaymentDraft;
 }
 
 const PREFIX = 'kyndex:grn-draft:';
@@ -55,6 +63,7 @@ export function emptyGrnDraft(
     receivedOn,
     note: '',
     lines: [],
+    payment: emptyPayment(),
   };
 }
 
@@ -116,6 +125,7 @@ export function grnRequest(draft: GrnDraft): CreateGoodsReceiptInput {
       sellingPrice: line.sellingPrice,
       expiryDate: optional(line.expiryDate),
     })),
+    payment: paymentRequest(draft.payment, draftTotal(draft.lines)),
   };
 }
 
@@ -144,7 +154,10 @@ export function draftTotal(
   );
 }
 
-function isDraft(value: unknown): value is GrnDraft {
+/** A saved draft. Drafts saved before payments were added have none. */
+function isDraft(value: unknown): value is Omit<GrnDraft, 'payment'> & {
+  payment?: unknown;
+} {
   if (typeof value !== 'object' || value === null) return false;
   const draft = value as Partial<GrnDraft>;
   return (
@@ -177,7 +190,11 @@ export function loadGrnDraft(storage: Storage, key: string): GrnDraft | null {
     const raw = storage.getItem(key);
     if (!raw) return null;
     const value: unknown = JSON.parse(raw);
-    return isDraft(value) ? value : null;
+    if (!isDraft(value)) return null;
+    return {
+      ...value,
+      payment: isPaymentDraft(value.payment) ? value.payment : emptyPayment(),
+    };
   } catch {
     return null;
   }

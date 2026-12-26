@@ -65,6 +65,12 @@ const UNIQUE_CONSTRAINT_ERRORS: Record<string, () => ApiError> = {
       'supplierInvoiceNo',
       'This invoice from the supplier is already entered',
     ),
+  cheques_issued_number_key: () =>
+    fieldConflict(
+      'CHEQUE_NUMBER_TAKEN',
+      'payment.cheque.number',
+      'A cheque with this number from this bank is already entered',
+    ),
   product_categories_shop_name_key: () =>
     fieldConflict(
       'CATEGORY_NAME_TAKEN',

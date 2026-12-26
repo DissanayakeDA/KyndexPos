@@ -18,6 +18,7 @@ import {
 } from '../../../../components/ui';
 import { apiFetch } from '../../../../lib/api/client';
 import { can, getCurrentUser } from '../../../../lib/auth/session';
+import { describePayment } from '../../../../lib/payment-text';
 import { loadSupplier } from './load';
 
 export const metadata: Metadata = { title: 'Supplier' };
@@ -46,6 +47,7 @@ export default async function SupplierPage({
   ]);
   const owed = toCents(supplier.balance) > 0;
   const canReceive = can(user, 'inventory:receive') && user.shop !== null;
+  const canPay = can(user, 'suppliers:pay') && owed;
 
   return (
     <>
@@ -77,9 +79,14 @@ export default async function SupplierPage({
             {canReceive ? (
               <Link
                 href={`/grn/new?supplierId=${supplier.id}`}
-                className="button"
+                className={canPay ? 'button button--secondary' : 'button'}
               >
                 New GRN
+              </Link>
+            ) : null}
+            {canPay ? (
+              <Link href={`/suppliers/${supplier.id}/pay`} className="button">
+                Pay
               </Link>
             ) : null}
           </>
@@ -90,6 +97,12 @@ export default async function SupplierPage({
           <Alert tone="success">Supplier added.</Alert>
         ) : null}
         {search['saved'] ? <Alert tone="success">Details saved.</Alert> : null}
+        {search['paid'] ? (
+          <Alert tone="success">
+            Payment recorded. The shop now owes {supplier.name}{' '}
+            {formatMoney(supplier.balance)}.
+          </Alert>
+        ) : null}
 
         <div className="sale-layout">
           <div className="card">
@@ -98,8 +111,8 @@ export default async function SupplierPage({
             </div>
             {entries.items.length === 0 ? (
               <div className="empty">
-                Nothing owed yet. Goods received from this supplier are added
-                here.
+                Nothing owed yet. Goods received from this supplier, and
+                payments to them, are listed here.
               </div>
             ) : (
               <div className="table-wrap">
@@ -123,11 +136,18 @@ export default async function SupplierPage({
                           {SUPPLIER_ENTRY_LABELS[entry.type]}
                           {entry.goodsReceipt ? (
                             <>
-                              {' '}
+                              {entry.payment ? ' with ' : ' '}
                               <Link href={`/grn/${entry.goodsReceipt.id}`}>
                                 {formatGrnNumber(entry.goodsReceipt.number)}
                               </Link>
                             </>
+                          ) : null}
+                          {entry.payment ? (
+                            <div className="muted table__sub">
+                              {describePayment(entry.payment, {
+                                status: true,
+                              })}
+                            </div>
                           ) : null}
                           {entry.note ? (
                             <div className="muted table__sub">{entry.note}</div>

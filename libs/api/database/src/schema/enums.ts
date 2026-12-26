@@ -1,6 +1,8 @@
 import { pgEnum } from 'drizzle-orm/pg-core';
 import {
   AUDIT_OUTCOMES,
+  CHEQUE_DIRECTIONS,
+  CHEQUE_STATUSES,
   CUSTOMER_ENTRY_TYPES,
   CUSTOMER_PAYMENT_METHODS,
   PAYMENT_METHODS,
@@ -13,6 +15,7 @@ import {
   STOCK_ADJUSTMENT_REASONS,
   STOCK_MOVEMENT_TYPES,
   SUPPLIER_ENTRY_TYPES,
+  SUPPLIER_PAYMENT_METHODS,
   USER_STATUSES,
 } from '@kyndex-pos/shared-contracts';
 
@@ -44,6 +47,15 @@ export const supplierEntryTypeEnum = pgEnum(
   'supplier_entry_type',
   SUPPLIER_ENTRY_TYPES,
 );
+export const supplierPaymentMethodEnum = pgEnum(
+  'supplier_payment_method',
+  SUPPLIER_PAYMENT_METHODS,
+);
+export const chequeDirectionEnum = pgEnum(
+  'cheque_direction',
+  CHEQUE_DIRECTIONS,
+);
+export const chequeStatusEnum = pgEnum('cheque_status', CHEQUE_STATUSES);
 export const receiptLanguageEnum = pgEnum(
   'receipt_language',
   RECEIPT_LANGUAGES,
