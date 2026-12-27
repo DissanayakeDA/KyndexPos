@@ -21,6 +21,8 @@ import type { RequestMeta } from '../../common/http/request-meta';
 import { ApprovalsService } from '../approvals/approvals.service';
 import { AuditService } from '../audit/audit.service';
 import { canAccessShop, type Principal } from '../auth/principal';
+import { lockDrawer } from '../shifts/drawer-flows';
+import { assertOnShift } from '../shifts/on-shift';
 import { readShopFilter } from '../products/shop-scope';
 import { createdBetween } from '../sales/sales.service';
 
@@ -157,6 +159,13 @@ export class CashService {
     // is refused afterwards.
     let approver: Approver | null = null;
     if (!seesAll(principal)) {
+      // Off shift, the cashier is told so before an admin's PIN is asked for.
+      await assertOnShift(
+        this.db,
+        principal,
+        shopId,
+        'put cash in or take it out',
+      );
       if (!input.approval)
         throw ApiError.forbidden(
           'APPROVAL_REQUIRED',
@@ -175,10 +184,38 @@ export class CashService {
     }
 
     const id = await this.db.transaction(async (tx) => {
+      // Falls wholly inside a shift or outside it. Movements hold the drawer
+      // while they save, so none with this `clientRef` is saved meanwhile.
+      const { now } = await lockDrawer(tx, shopId);
+      // Sent before: return what was saved then, if it is the same movement.
+      const [existing] = await tx
+        .select({
+          id: cashMovements.id,
+          type: cashMovements.type,
+          amount: cashMovements.amount,
+        })
+        .from(cashMovements)
+        .where(
+          and(
+            eq(cashMovements.shopId, shopId),
+            eq(cashMovements.clientRef, input.clientRef),
+          ),
+        )
+        .limit(1);
+      if (existing) {
+        if (existing.type !== input.type || existing.amount !== input.amount)
+          throw ApiError.conflict(
+            'CONFLICT',
+            'This was already saved as a different movement. Reload the page and enter it again.',
+          );
+        return existing.id;
+      }
+      await assertOnShift(tx, principal, shopId, 'put cash in or take it out');
       const [saved] = await tx
         .insert(cashMovements)
         .values({
           shopId,
+          createdAt: now,
           type: input.type,
           reason: input.reason,
           amount: input.amount,
@@ -187,37 +224,7 @@ export class CashService {
           createdBy: principal.userId,
           approvedBy: approver?.id ?? null,
         })
-        .onConflictDoNothing({
-          target: [cashMovements.shopId, cashMovements.clientRef],
-        })
         .returning({ id: cashMovements.id });
-      if (!saved) {
-        // Sent before: return what was saved then, if it is the same movement.
-        const [existing] = await tx
-          .select({
-            id: cashMovements.id,
-            type: cashMovements.type,
-            amount: cashMovements.amount,
-          })
-          .from(cashMovements)
-          .where(
-            and(
-              eq(cashMovements.shopId, shopId),
-              eq(cashMovements.clientRef, input.clientRef),
-            ),
-          )
-          .limit(1);
-        if (
-          !existing ||
-          existing.type !== input.type ||
-          existing.amount !== input.amount
-        )
-          throw ApiError.conflict(
-            'CONFLICT',
-            'This was already saved as a different movement. Reload the page and enter it again.',
-          );
-        return existing.id;
-      }
       await this.audit.record(
         {
           action: AUDIT_ACTION[input.type],
@@ -243,13 +250,18 @@ export class CashService {
   }
 
   private select(db: DatabaseExecutor) {
-    return db
-      .select(columns)
-      .from(cashMovements)
-      .innerJoin(shops, eq(shops.id, cashMovements.shopId))
-      .leftJoin(users, eq(users.id, cashMovements.createdBy))
-      .leftJoin(approvers, eq(approvers.id, cashMovements.approvedBy));
+    return selectCashMovements(db);
   }
+}
+
+/** Cash movements with their shop and people, for `toMovement`. */
+export function selectCashMovements(db: DatabaseExecutor) {
+  return db
+    .select(columns)
+    .from(cashMovements)
+    .innerJoin(shops, eq(shops.id, cashMovements.shopId))
+    .leftJoin(users, eq(users.id, cashMovements.createdBy))
+    .leftJoin(approvers, eq(approvers.id, cashMovements.approvedBy));
 }
 
 /** Cash in and out is for people at the till, and those who may move cash. */
@@ -264,7 +276,7 @@ function assertCanUse(principal: Principal): void {
     );
 }
 
-function toMovement(row: {
+export function toMovement(row: {
   id: string;
   shopId: string;
   shopName: string;

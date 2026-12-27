@@ -24,6 +24,11 @@ export interface NewSupplierPayment {
   clientRef?: string;
   note?: string;
   userId: string;
+  /**
+   * For a cash payment, the time `lockDrawer` gave: taken before the
+   * supplier was locked, so the payment falls wholly inside a shift or not.
+   */
+  paidAt?: Date;
 }
 
 export interface SavedSupplierPayment {
@@ -114,6 +119,7 @@ export async function saveSupplierPayment(
       clientRef: input.clientRef ?? null,
       note: input.note || null,
       createdBy: input.userId,
+      createdAt: input.paidAt,
     })
     .returning({ id: supplierEntries.id });
   return { entryId: entry.id, chequeId, balance };

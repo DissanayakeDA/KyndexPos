@@ -31,7 +31,16 @@ function fieldConflict(
   return new ApiError(HttpStatus.CONFLICT, code, message, [{ path, message }]);
 }
 
+const shiftStartedMeanwhile = () =>
+  ApiError.conflict(
+    'SHIFT_ALREADY_OPEN',
+    'A shift was started on this drawer just now. Reload the page to see it.',
+  );
+
 const UNIQUE_CONSTRAINT_ERRORS: Record<string, () => ApiError> = {
+  cash_shifts_shop_open_key: shiftStartedMeanwhile,
+  cash_shifts_previous_key: shiftStartedMeanwhile,
+  cash_shifts_shop_first_key: shiftStartedMeanwhile,
   users_email_key: () =>
     ApiError.conflict(
       'USER_EMAIL_TAKEN',

@@ -33,6 +33,8 @@ export const AUDIT_ACTIONS = [
   'sale.refunded',
   'cash.put_in',
   'cash.taken_out',
+  'shift.started',
+  'shift.ended',
   'approval.denied',
   'approval_pin.set',
   'approval_pin.removed',

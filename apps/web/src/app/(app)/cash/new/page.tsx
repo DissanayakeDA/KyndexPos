@@ -1,10 +1,12 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import type { Approver } from '@kyndex-pos/shared-contracts';
+import type { Approver, ShiftStatus } from '@kyndex-pos/shared-contracts';
+import { ShiftGate } from '../../../../components/shift-gate';
 import { AccessDenied, PageHeader } from '../../../../components/ui';
 import { apiFetch } from '../../../../lib/api/client';
 import { getCurrentUser } from '../../../../lib/auth/session';
 import { cashAccess } from '../../../../lib/cash';
+import { tillAccess } from '../../../../lib/shifts';
 import { CashForm } from './cash-form';
 
 export const metadata: Metadata = { title: 'Cash in or out' };
@@ -22,6 +24,20 @@ export default async function NewCashMovementPage({
   const access = cashAccess(user);
   if (!access) return <AccessDenied />;
   const { type } = await searchParams;
+  if (access === 'approval') {
+    // Cashiers move cash on their own shift only.
+    const shift = tillAccess(
+      user,
+      await apiFetch<ShiftStatus>('/api/v1/shifts/current'),
+    );
+    if (shift.kind !== 'open')
+      return (
+        <>
+          <PageHeader title="Cash in or out" />
+          <ShiftGate access={shift} doing="put cash in or take it out" />
+        </>
+      );
+  }
   // Cashiers need an admin of the shop to approve with their PIN.
   const approvers =
     access === 'approval'

@@ -28,6 +28,8 @@ import type { RequestMeta } from '../../common/http/request-meta';
 import { ApprovalsService } from '../approvals/approvals.service';
 import { AuditService } from '../audit/audit.service';
 import type { Principal } from '../auth/principal';
+import { lockDrawer } from '../shifts/drawer-flows';
+import { assertOnShift } from '../shifts/on-shift';
 import {
   type ReturnedPiece,
   returnWindow,
@@ -44,7 +46,6 @@ const {
   saleReturnItems,
   saleReturns,
   sales,
-  shops,
   stockBatches,
   stockMovements,
 } = schema;
@@ -94,6 +95,8 @@ export class SaleReturnsService {
           'FORBIDDEN',
           'You do not have access to voids and refunds',
         );
+      // Off shift, the cashier is told so before an admin's PIN is asked for.
+      await assertOnShift(this.db, principal, shopId, 'void or refund bills');
       if (!input.approval)
         throw ApiError.forbidden(
           'APPROVAL_REQUIRED',
@@ -113,12 +116,9 @@ export class SaleReturnsService {
 
     try {
       await this.db.transaction(async (tx) => {
-        // One return at a time per shop, so return numbers count up without gaps.
-        await tx
-          .select({ id: shops.id })
-          .from(shops)
-          .where(eq(shops.id, shopId))
-          .for('no key update');
+        // One return at a time per shop, so return numbers count up without
+        // gaps, and each falls wholly inside a shift or outside it.
+        const { now } = await lockDrawer(tx, shopId);
         const [existing] = await tx
           .select({ saleId: saleReturns.saleId })
           .from(saleReturns)
@@ -137,6 +137,7 @@ export class SaleReturnsService {
             );
           return;
         }
+        await assertOnShift(tx, principal, shopId, 'void or refund bills');
 
         const [sale] = await tx
           .select()
@@ -326,6 +327,7 @@ export class SaleReturnsService {
             shopId,
             saleId: sale.id,
             number,
+            createdAt: now,
             clientRef: input.clientRef,
             kind: input.kind,
             amount: plan.amount,

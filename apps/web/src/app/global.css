@@ -1630,7 +1630,8 @@ textarea.input {
   margin-left: auto;
 }
 
-.till-bills__cash {
+.till-bills__cash,
+.till-bills__shift {
   flex: none;
   height: 36px;
 }
@@ -1775,6 +1776,232 @@ textarea.input {
 
 .table tr.row--new td {
   background: var(--surface-muted);
+}
+
+/* Counting the drawer: the notes and coins beside what should be there. */
+.drawer-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 420px);
+  gap: 16px;
+  align-items: start;
+  max-width: 1120px;
+}
+
+/* Fixed columns, so they stay put as amounts are typed in. */
+.drawer-counter {
+  table-layout: fixed;
+}
+
+.drawer-counter__col-value {
+  width: 36%;
+}
+
+.drawer-counter__col-many {
+  width: 30%;
+}
+
+.drawer-counter tbody th,
+.drawer-counter tfoot th {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  text-transform: none;
+  letter-spacing: normal;
+  vertical-align: middle;
+  white-space: nowrap;
+  background: transparent;
+}
+
+.drawer-counter td {
+  vertical-align: middle;
+}
+
+.drawer-counter tbody tr.drawer-counter__heading th {
+  padding-top: 14px;
+  font-size: 12px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  background: var(--surface-muted);
+}
+
+.drawer-counter__input {
+  max-width: 120px;
+  height: 36px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.drawer-counter tbody tr:last-child th {
+  border-bottom: 0;
+}
+
+.drawer-counter tfoot th,
+.drawer-counter tfoot td {
+  padding: 14px 16px;
+  font-size: 16px;
+  font-weight: 700;
+  border-top: 1px solid var(--border);
+  border-bottom: 0;
+}
+
+.drawer-counter__error {
+  margin: 0;
+  padding: 0 16px 14px;
+}
+
+.drawer-summary {
+  display: grid;
+  gap: 16px;
+}
+
+.drawer-summary__since {
+  margin: 0;
+  font-size: 13px;
+}
+
+.drawer-summary__note {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.drawer-summary__actions {
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.drawer-sums {
+  display: grid;
+  gap: 0;
+  margin: 0;
+}
+
+.drawer-sums > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.drawer-sums dt {
+  font-size: 14px;
+}
+
+.drawer-sums dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.drawer-sums > .drawer-sums__none {
+  color: var(--muted);
+}
+
+.drawer-sums > .drawer-sums__none dd {
+  font-weight: 400;
+}
+
+.drawer-sums > .drawer-sums__total {
+  border-bottom: 0;
+  padding-top: 12px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.drawer-sums > .drawer-sums__total dd {
+  font-weight: 700;
+}
+
+.drawer-result {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: var(--surface-muted);
+}
+
+.drawer-result > div {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  font-size: 13px;
+}
+
+.drawer-result strong {
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Shifts: in place of the till for a cashier off shift, and the shift now. */
+.shift-gate h2 {
+  margin-bottom: 6px;
+  font-size: 17px;
+  color: var(--text);
+}
+
+.shift-gate__actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.shift-now {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.shift-now p {
+  margin: 0;
+}
+
+.shift-taken-over {
+  font-size: 12px;
+}
+
+.shift-takeover {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.shift-takeover p {
+  margin: 0;
+}
+
+.shift-takeover__or {
+  font-size: 13px;
+}
+
+.shift-check {
+  display: grid;
+  gap: 6px;
+}
+
+.shift-check h3 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.shift-check p {
+  margin: 0;
+  font-size: 13px;
+}
+
+@media (max-width: 900px) {
+  .drawer-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .till__notice {
@@ -2300,6 +2527,39 @@ textarea.input {
 
 .receipt__duplicate-note {
   margin-top: 4px;
+}
+
+/* The shift report: its titled parts, what a line was for, lines to sign. */
+.receipt__section {
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.receipt__sub {
+  padding-left: 10px;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.receipt__note {
+  overflow-wrap: anywhere;
+}
+
+.receipt__sign {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  margin-top: 22px;
+}
+
+.receipt__sign span:last-child {
+  flex: 1;
+  border-bottom: 1px dotted #000;
+}
+
+.receipt__printed {
+  margin-top: 8px;
 }
 
 /* A receipt shown on screen, on its paper. */

@@ -35,6 +35,8 @@ import { toLimitOffset } from '../../common/http/pagination';
 import type { RequestMeta } from '../../common/http/request-meta';
 import { AuditService } from '../audit/audit.service';
 import { canAccessShop, isSuperAdmin, type Principal } from '../auth/principal';
+import { lockDrawer } from '../shifts/drawer-flows';
+import { assertOnShift } from '../shifts/on-shift';
 import {
   assertShopExists,
   escapeLike,
@@ -280,6 +282,15 @@ export class CustomersService {
   ): Promise<Customer> {
     try {
       await this.db.transaction(async (tx) => {
+        // Cash goes into the drawer: hold it before the customer, as bills do,
+        // so the payment falls wholly inside a shift or outside it. Cashiers
+        // take cash only on their own shift.
+        let paidAt: Date | undefined;
+        if (input.method === 'cash') {
+          const { shopId } = await this.find(tx, principal, id);
+          paidAt = (await lockDrawer(tx, shopId)).now;
+          await assertOnShift(tx, principal, shopId, 'take cash payments');
+        }
         const customer = await this.find(tx, principal, id, { lock: true });
         const owed = toCents(customer.balance);
         const paying = toCents(input.amount);
@@ -303,6 +314,7 @@ export class CustomersService {
           method: input.method,
           note: input.note || null,
           createdBy: principal.userId,
+          createdAt: paidAt,
         });
         await this.audit.record(
           {

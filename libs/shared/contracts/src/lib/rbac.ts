@@ -134,9 +134,9 @@ export const PERMISSION_DETAILS: Record<
     group: 'Sales',
   },
   'cash:manage': {
-    label: 'Cash in and out without approval',
+    label: 'Manage the cash drawer',
     description:
-      'Put cash into the drawer or take it out without an admin’s PIN, and see every cash movement of the shop. Without it, cashiers need an admin to approve each one.',
+      'Put cash into the drawer or take it out without an admin’s PIN, use the till without being on shift, end anyone’s shift, and see what should have been in the drawer and whether each shift was over or short. Without it, cashiers use the till only on their own shift, need an admin to approve each cash in or out, and count the drawer without seeing what should be there.',
     group: 'Sales',
   },
   'customers:read': {

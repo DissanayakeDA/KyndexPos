@@ -16,6 +16,7 @@ export * from './cash';
 export * from './enums';
 export * from './products';
 export * from './sales';
+export * from './shifts';
 export * from './shops';
 export * from './suppliers';
 export * from './users';
