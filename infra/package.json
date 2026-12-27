@@ -1,0 +1,56 @@
+{
+  "name": "@kyndex-pos/infra",
+  "version": "0.0.1",
+  "private": true,
+  "type": "commonjs",
+  "nx": {
+    "name": "infra",
+    "tags": [
+      "scope:infra",
+      "type:app"
+    ],
+    "targets": {
+      "synth": {
+        "cache": false,
+        "executor": "nx:run-commands",
+        "options": {
+          "command": "pnpm exec cdk synth --quiet",
+          "cwd": "{projectRoot}"
+        }
+      },
+      "diff": {
+        "cache": false,
+        "executor": "nx:run-commands",
+        "options": {
+          "command": "pnpm exec cdk diff",
+          "cwd": "{projectRoot}"
+        }
+      },
+      "deploy": {
+        "cache": false,
+        "executor": "nx:run-commands",
+        "options": {
+          "command": "pnpm exec cdk deploy --require-approval broadening",
+          "cwd": "{projectRoot}"
+        }
+      },
+      "bootstrap": {
+        "cache": false,
+        "executor": "nx:run-commands",
+        "options": {
+          "command": "pnpm exec cdk bootstrap",
+          "cwd": "{projectRoot}"
+        }
+      }
+    }
+  },
+  "dependencies": {
+    "aws-cdk-lib": "^2.279.0",
+    "constructs": "^10.8.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "aws-cdk": "^2.1152.0",
+    "tsx": "^4.23.16"
+  }
+}

@@ -11,6 +11,14 @@ const nextConfig = {
   outputFileTracingRoot: join(__dirname, '../../'),
   // Workspace libraries ship TypeScript source, so Next.js compiles them.
   transpilePackages: ['@kyndex-pos/shared-contracts'],
+  // Loaded with require() on the server rather than bundled.
+  serverExternalPackages: ['exceljs'],
+  experimental: {
+    serverActions: {
+      // Product import uploads an .xlsx of up to 5 MB (see MAX_UPLOAD_BYTES).
+      bodySizeLimit: '6mb',
+    },
+  },
   async headers() {
     return [
       {

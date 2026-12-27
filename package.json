@@ -21,7 +21,10 @@
     "db:migrate": "nx run api-database:db:migrate",
     "db:push": "nx run api-database:db:push",
     "db:check": "nx run api-database:db:check",
-    "db:studio": "nx run api-database:db:studio"
+    "db:studio": "nx run api-database:db:studio",
+    "auth:create-super-admin": "pnpm --filter @kyndex-pos/api exec tsx scripts/create-super-admin.ts",
+    "infra:deploy": "nx run infra:deploy",
+    "infra:diff": "nx run infra:diff"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.0",

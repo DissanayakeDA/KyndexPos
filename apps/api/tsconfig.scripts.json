@@ -1,0 +1,10 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "out-tsc/scripts",
+    "rootDir": "scripts",
+    "tsBuildInfoFile": "out-tsc/scripts/tsconfig.scripts.tsbuildinfo",
+    "types": ["node"]
+  },
+  "include": ["scripts/**/*.ts"]
+}

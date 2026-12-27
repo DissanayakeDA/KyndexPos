@@ -1,11 +1,17 @@
 import { validateEnv } from './env';
 
-const DATABASE_URL =
-  'postgresql://user:secret@ep-test-pooler.neon.tech/kyndex?sslmode=require';
+const BASE = {
+  DATABASE_URL:
+    'postgresql://user:secret@ep-test-pooler.neon.tech/kyndex?sslmode=require',
+  AWS_REGION: 'ap-southeast-1',
+  COGNITO_USER_POOL_ID: 'ap-southeast-1_AbC123xyz',
+  COGNITO_CLIENT_ID: 'client-id',
+  COGNITO_CLIENT_SECRET: 'client-secret',
+};
 
 describe('validateEnv', () => {
   it('applies defaults', () => {
-    const env = validateEnv({ DATABASE_URL });
+    const env = validateEnv(BASE);
 
     expect(env).toMatchObject({
       NODE_ENV: 'development',
@@ -19,7 +25,7 @@ describe('validateEnv', () => {
 
   it('coerces strings from the environment', () => {
     const env = validateEnv({
-      DATABASE_URL,
+      ...BASE,
       PORT: '8080',
       DATABASE_POOL_MAX: '20',
       DATABASE_LOG_QUERIES: 'true',
@@ -36,12 +42,14 @@ describe('validateEnv', () => {
   });
 
   it('requires DATABASE_URL', () => {
-    expect(() => validateEnv({})).toThrow(/is required[\s\S]*DATABASE_URL/);
+    expect(() => validateEnv({ ...BASE, DATABASE_URL: undefined })).toThrow(
+      /is required[\s\S]*DATABASE_URL/,
+    );
   });
 
   it('rejects non-postgres URLs without echoing the value', () => {
     const run = () =>
-      validateEnv({ DATABASE_URL: 'mysql://user:secret@host/db' });
+      validateEnv({ ...BASE, DATABASE_URL: 'mysql://user:secret@host/db' });
 
     expect(run).toThrow(/postgres/);
     expect(run).not.toThrow(/secret/);

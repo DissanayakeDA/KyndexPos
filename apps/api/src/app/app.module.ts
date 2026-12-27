@@ -1,10 +1,28 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
+import { APP_GUARD } from '@nestjs/core';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { LoggerModule } from 'nestjs-pino';
 import { DatabaseModule } from '@kyndex-pos/api-database';
+import { throttlerOptions } from '../common/throttling/throttling';
 import { type Env, validateEnv } from '../config/env';
 import { createLoggerConfig } from '../config/logger.config';
+import { ApprovalsModule } from '../modules/approvals/approvals.module';
+import { AuditModule } from '../modules/audit/audit.module';
+import { AuthModule } from '../modules/auth/auth.module';
+import { CashModule } from '../modules/cash/cash.module';
+import { CustomersModule } from '../modules/customers/customers.module';
+import { JwtAuthGuard } from '../modules/auth/guards/jwt-auth.guard';
+import { PermissionsGuard } from '../modules/auth/guards/permissions.guard';
 import { HealthModule } from '../modules/health/health.module';
+import { ProductsModule } from '../modules/products/products.module';
+import { ReceiptSettingsModule } from '../modules/receipt-settings/receipt-settings.module';
+import { SalesModule } from '../modules/sales/sales.module';
+import { ShiftsModule } from '../modules/shifts/shifts.module';
+import { StockModule } from '../modules/stock/stock.module';
+import { SuppliersModule } from '../modules/suppliers/suppliers.module';
+import { ShopsModule } from '../modules/shops/shops.module';
+import { UsersModule } from '../modules/users/users.module';
 
 @Module({
   imports: [
@@ -32,7 +50,27 @@ import { HealthModule } from '../modules/health/health.module';
         applicationName: 'kyndex-pos-api',
       }),
     }),
+    ThrottlerModule.forRoot(throttlerOptions),
+    AuditModule,
+    AuthModule,
+    UsersModule,
+    ShopsModule,
+    ProductsModule,
+    StockModule,
+    SuppliersModule,
+    CustomersModule,
+    SalesModule,
+    CashModule,
+    ShiftsModule,
+    ApprovalsModule,
+    ReceiptSettingsModule,
     HealthModule,
+  ],
+  providers: [
+    // Global guards run in this order: rate limit → authenticate → authorize.
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
+    { provide: APP_GUARD, useExisting: JwtAuthGuard },
+    { provide: APP_GUARD, useExisting: PermissionsGuard },
   ],
 })
 export class AppModule {}

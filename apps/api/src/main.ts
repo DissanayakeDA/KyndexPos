@@ -13,11 +13,16 @@ async function bootstrap() {
     bufferLogs: true,
   });
 
+  // Room for a spreadsheet import of up to PRODUCT_IMPORT_MAX_ROWS products.
+  app.useBodyParser('json', { limit: '2mb' });
+
   const logger = app.get(Logger);
   app.useLogger(logger);
 
   const config = app.get<ConfigService<Env, true>>(ConfigService);
 
+  // Which proxies may set X-Forwarded-For (client IP for rate limits and audit logs).
+  app.set('trust proxy', config.get('TRUST_PROXY', { infer: true }));
   app.use(helmet());
   app.enableCors({
     origin: config.get('CORS_ORIGINS', { infer: true }),
