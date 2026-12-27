@@ -55,6 +55,7 @@ import { canSeeCost, escapeLike, readShopFilter } from '../products/shop-scope';
 import { lockDrawer } from '../shifts/drawer-flows';
 import { assertOnShift } from '../shifts/on-shift';
 import { returnedQuantities, saleReturnsOf } from './sale-returns.views';
+import { costOf, profitOf, salesSums } from './sales-figures';
 import { saleSummaryColumns, toSaleSummary } from './sales.views';
 
 const {
@@ -507,50 +508,10 @@ export class SalesService {
       billConditions.push(eq(sales.customerId, query.customerId));
       returnConditions.push(eq(sales.customerId, query.customerId));
     }
-    const sum = (column: PgColumn | SQL, filter?: SQL) =>
-      filter
-        ? sql<string>`coalesce(sum(${column}) filter (where ${filter}), 0)::numeric(14,2)`
-        : sql<string>`coalesce(sum(${column}), 0)::numeric(14,2)`;
-    const isRefund = sql`${saleReturns.kind} = 'refund'`;
-    const isVoid = sql`${saleReturns.kind} = 'void'`;
-    const [[bills], [returns]] = await Promise.all([
-      this.db
-        .select({
-          billCount: count(),
-          salesTotal: sum(sales.total),
-          discountTotal: sum(sales.discountTotal),
-          roundOffTotal: sum(sales.roundOff),
-          cash: sum(sales.paidCash),
-          card: sum(sales.paidCard),
-          credit: sum(sales.creditAmount),
-          cost: sum(sales.costTotal),
-        })
-        .from(sales)
-        .where(and(...billConditions, isNull(sales.voidedAt))),
-      this.db
-        .select({
-          voidCount: sql<number>`(count(*) filter (where ${isVoid}))::int`,
-          refundCount: sql<number>`(count(*) filter (where ${isRefund}))::int`,
-          refundTotal: sum(saleReturns.amount, isRefund),
-          cash: sum(saleReturns.cashBack, isRefund),
-          card: sum(saleReturns.cardBack, isRefund),
-          credit: sum(saleReturns.creditBack, isRefund),
-          restocked: sum(saleReturns.restockedCost, isRefund),
-          // Stock of voided bills that could not go back to the shelves.
-          lost: sum(
-            sql`${saleReturns.costTotal} - ${saleReturns.restockedCost}`,
-            isVoid,
-          ),
-        })
-        .from(saleReturns)
-        .innerJoin(sales, eq(sales.id, saleReturns.saleId))
-        .where(and(...returnConditions)),
-    ]);
+    const sums = await salesSums(this.db, billConditions, returnConditions);
+    const { bills, returns } = sums;
     const net = (taken: string, back: string) =>
       fromCents(toCents(taken) - toCents(back));
-    const costTotal = fromCents(
-      toCents(bills.cost) - toCents(returns.restocked) + toCents(returns.lost),
-    );
     const showProfit = canSeeProfit(principal);
     return {
       from,
@@ -565,14 +526,8 @@ export class SalesService {
       cashTotal: net(bills.cash, returns.cash),
       cardTotal: net(bills.card, returns.card),
       creditTotal: net(bills.credit, returns.credit),
-      costTotal: showProfit ? costTotal : null,
-      profit: showProfit
-        ? fromCents(
-            toCents(bills.salesTotal) -
-              toCents(returns.refundTotal) -
-              toCents(costTotal),
-          )
-        : null,
+      costTotal: showProfit ? costOf(sums) : null,
+      profit: showProfit ? profitOf(sums) : null,
     };
   }
 

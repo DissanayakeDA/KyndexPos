@@ -197,8 +197,9 @@ export const PERMISSION_DETAILS: Record<
     group: 'Suppliers',
   },
   'reports:read': {
-    label: 'View reports',
-    description: 'See sales and inventory reports.',
+    label: 'View analysis',
+    description:
+      'See the Analysis pages for the whole shop: profit by day or over any dates, the sales trend, busy hours, best-selling products and stock alerts. Also shows the profit on each bill.',
     group: 'Reporting',
   },
 };

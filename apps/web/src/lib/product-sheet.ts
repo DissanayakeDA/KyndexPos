@@ -21,6 +21,7 @@ export type SheetField =
   | 'retailPrice'
   | 'sellingPrice'
   | 'stock'
+  | 'reorderLevel'
   | 'id';
 
 export type SheetColumnKind = 'text' | 'code' | 'money' | 'quantity';
@@ -126,6 +127,15 @@ export const PRODUCT_SHEET_COLUMNS: readonly SheetColumn[] = [
     aliases: ['starting stock', 'opening stock', 'quantity', 'qty'],
   },
   {
+    field: 'reorderLevel',
+    header: 'Reorder level',
+    kind: 'quantity',
+    width: 14,
+    required: false,
+    note: 'Optional. Stock alerts show the product as low when its stock falls to this or below. Empty means no low stock alert.',
+    aliases: ['reorder point', 'minimum stock', 'min stock', 'low stock level'],
+  },
+  {
     field: 'id',
     header: 'Product ID (leave as is)',
     kind: 'code',
@@ -195,6 +205,8 @@ export interface ReadSheetResult {
   rows: SheetRow[];
   /** Problems with the sheet as a whole, such as missing columns. */
   problems: string[];
+  /** The columns the sheet has, whether or not any row fills them. */
+  fields: SheetField[];
 }
 
 /**
@@ -235,7 +247,8 @@ export function readProductSheet(
         : `The sheet has no ${listOf(missing)} column${missing.length > 1 ? 's' : ''}. Start from the template.`,
     );
   }
-  if (problems.length > 0) return { rows: [], problems };
+  const fields = [...seen.keys()];
+  if (problems.length > 0) return { rows: [], problems, fields };
 
   const rows: SheetRow[] = [];
   body.forEach((cellsOfRow, index) => {
@@ -259,7 +272,9 @@ export function readProductSheet(
     problems.push(
       `The sheet has ${rows.length.toLocaleString('en-GB')} products. Import at most ${PRODUCT_IMPORT_MAX_ROWS.toLocaleString('en-GB')} at a time: split it into smaller files.`,
     );
-  return problems.length > 0 ? { rows: [], problems } : { rows, problems };
+  return problems.length > 0
+    ? { rows: [], problems, fields }
+    : { rows, problems, fields };
 }
 
 function listOf(items: string[]): string {
@@ -283,6 +298,7 @@ export function productToSheetValues(
     retailPrice: toNumber(product.retailPrice),
     sellingPrice: toNumber(product.sellingPrice),
     stock: toNumber(product.stockQuantity),
+    reorderLevel: toNumber(product.reorderLevel),
     id: product.id,
   };
 }

@@ -64,6 +64,7 @@ type ProductDetails = Pick<
   | 'wholesalePrice'
   | 'retailPrice'
   | 'sellingPrice'
+  | 'reorderLevel'
 >;
 
 function isWholeNumber(quantity: string): boolean {
@@ -84,6 +85,7 @@ function detailsFrom(
     wholesalePrice: input.wholesalePrice,
     retailPrice: input.retailPrice,
     sellingPrice: input.sellingPrice,
+    reorderLevel: input.reorderLevel ?? null,
   };
 }
 
@@ -345,6 +347,7 @@ export class ProductsService {
         retailPrice: products.retailPrice,
         sellingPrice: products.sellingPrice,
         stockQuantity: products.stockQuantity,
+        reorderLevel: products.reorderLevel,
         stockPriceMin: sql<
           string | null
         >`(select min(b.selling_price) from stock_batches b where b.product_id = ${products.id} and b.quantity_on_hand > 0)`,
@@ -379,6 +382,7 @@ interface ProductRowView {
   retailPrice: string;
   sellingPrice: string;
   stockQuantity: string;
+  reorderLevel: string | null;
   stockPriceMin: string | null;
   stockPriceMax: string | null;
   createdAt: Date;
@@ -402,6 +406,7 @@ function toSummary(row: ProductRowView, showCost: boolean): ProductSummary {
     retailPrice: row.retailPrice,
     sellingPrice: row.sellingPrice,
     stockQuantity: row.stockQuantity,
+    reorderLevel: row.reorderLevel,
     stockPriceRange:
       row.stockPriceMin !== null && row.stockPriceMax !== null
         ? { min: row.stockPriceMin, max: row.stockPriceMax }

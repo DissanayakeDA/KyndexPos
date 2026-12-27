@@ -150,9 +150,16 @@ describe('navigationFor', () => {
     ]);
   });
 
-  it('shows an admin goods received, suppliers, staff and receipt settings but not shops or audit logs', () => {
+  it('shows a cashier the analysis once they may view it', () => {
+    expect(hrefs(resolvePermissions('cashier', ['reports:read']))).toContain(
+      '/analysis',
+    );
+  });
+
+  it('shows an admin the analysis, goods received, suppliers, staff and receipt settings but not shops or audit logs', () => {
     expect(hrefs(resolvePermissions('admin'))).toEqual([
       '/dashboard',
+      '/analysis',
       '/pos',
       '/sales',
       '/cash',
@@ -172,6 +179,7 @@ describe('navigationFor', () => {
   it('shows a super admin everything but the settings of a shop', () => {
     expect(hrefs([...ROLE_DEFAULT_PERMISSIONS.super_admin], false)).toEqual([
       '/dashboard',
+      '/analysis',
       '/pos',
       '/sales',
       '/cash',

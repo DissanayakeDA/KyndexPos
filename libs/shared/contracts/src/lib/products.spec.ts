@@ -105,6 +105,22 @@ describe('createProductRequestSchema', () => {
   it('rejects spaces in barcodes', () => {
     expect(issues({ ...valid, barcode: '4792 001' })).toHaveProperty('barcode');
   });
+
+  it('takes an optional reorder level above 0, whole for pieces', () => {
+    expect(createProductRequestSchema.parse(valid)).not.toHaveProperty(
+      'reorderLevel',
+    );
+    expect(
+      createProductRequestSchema.parse({ ...valid, reorderLevel: '6' }),
+    ).toMatchObject({ reorderLevel: '6.000' });
+    expect(issues({ ...valid, reorderLevel: '0' })).toEqual({
+      reorderLevel: 'Enter a reorder level above 0, or leave it empty',
+    });
+    expect(issues({ ...valid, reorderLevel: '2.5' })).toEqual({
+      reorderLevel: 'Pieces (pcs) are counted in whole numbers',
+    });
+    expect(issues({ ...valid, unit: 'kg', reorderLevel: '2.5' })).toEqual({});
+  });
 });
 
 describe('updateProductRequestSchema', () => {
@@ -152,6 +168,20 @@ describe('productImportRowSchema', () => {
     expect(result.error?.issues.map((issue) => issue.path.join('.'))).toEqual([
       'sellingPrice',
       'stock',
+    ]);
+  });
+
+  it('checks the reorder level as the product form does', () => {
+    expect(
+      productImportRowSchema.parse({ ...valid, row: 3, reorderLevel: '10' }),
+    ).toMatchObject({ reorderLevel: '10.000' });
+    const result = productImportRowSchema.safeParse({
+      ...valid,
+      row: 3,
+      reorderLevel: '-1',
+    });
+    expect(result.error?.issues.map((issue) => issue.path.join('.'))).toEqual([
+      'reorderLevel',
     ]);
   });
 

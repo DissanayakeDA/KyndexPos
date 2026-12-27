@@ -74,6 +74,8 @@ export const products = pgTable(
     /** "Our price": what the shop charges at the till. */
     sellingPrice: numeric({ precision: 14, scale: 2 }).notNull(),
     stockQuantity: numeric({ precision: 14, scale: 3 }).notNull().default('0'),
+    /** Stock alerts show the product as low at or below this. Optional. */
+    reorderLevel: numeric({ precision: 14, scale: 3 }),
     createdBy: uuid().references(() => users.id, { onDelete: 'set null' }),
     ...timestamps,
   },
@@ -90,6 +92,10 @@ export const products = pgTable(
     check(
       'products_selling_price_within_mrp',
       sql`${t.sellingPrice} <= ${t.retailPrice}`,
+    ),
+    check(
+      'products_reorder_level_positive',
+      sql`${t.reorderLevel} is null or ${t.reorderLevel} > 0`,
     ),
   ],
 );
