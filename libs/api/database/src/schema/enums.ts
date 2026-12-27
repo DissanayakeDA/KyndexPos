@@ -1,6 +1,8 @@
 import { pgEnum } from 'drizzle-orm/pg-core';
 import {
   AUDIT_OUTCOMES,
+  CASH_MOVEMENT_REASONS,
+  CASH_MOVEMENT_TYPES,
   CHEQUE_DIRECTIONS,
   CHEQUE_STATUSES,
   CUSTOMER_ENTRY_TYPES,
@@ -56,6 +58,14 @@ export const chequeDirectionEnum = pgEnum(
   CHEQUE_DIRECTIONS,
 );
 export const chequeStatusEnum = pgEnum('cheque_status', CHEQUE_STATUSES);
+export const cashMovementTypeEnum = pgEnum(
+  'cash_movement_type',
+  CASH_MOVEMENT_TYPES,
+);
+export const cashMovementReasonEnum = pgEnum(
+  'cash_movement_reason',
+  CASH_MOVEMENT_REASONS,
+);
 export const receiptLanguageEnum = pgEnum(
   'receipt_language',
   RECEIPT_LANGUAGES,

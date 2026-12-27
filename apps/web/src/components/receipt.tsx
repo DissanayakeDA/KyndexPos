@@ -1,4 +1,6 @@
 import {
+  CASH_DENOMINATIONS,
+  CASH_MOVEMENT_REASON_LABELS,
   defaultReceiptSettings,
   formatBillNumber,
   formatReturnNumber,
@@ -12,6 +14,7 @@ import {
   type SaleDetail,
   type SaleReturn,
   type SaleReturnKind,
+  type ShiftReport,
   SHOP_TIME_ZONE,
   sumMoney,
   toCents,
@@ -40,10 +43,19 @@ const TIME = new Intl.DateTimeFormat('en-GB', {
   hourCycle: 'h23',
 });
 
+const CLOCK = new Intl.DateTimeFormat('en-GB', {
+  timeZone: SHOP_TIME_ZONE,
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+const WHOLE = new Intl.NumberFormat('en-LK');
+
 const amount = (value: string) => AMOUNT.format(Number(value));
 const rupees = (value: string) => `Rs.${amount(value)}`;
 const printDate = (value: string) => DATE.format(new Date(value));
 const printTime = (value: string) => TIME.format(new Date(value));
+const printClock = (value: string) => CLOCK.format(new Date(value));
 
 /** The software's own line, at the foot of every bill and slip. */
 const SOFTWARE_CREDIT = ['Software by KyndexPos', 'Tel : 0772 484 930'];
@@ -608,6 +620,222 @@ export function ReturnSlip({
               : ''}
           </div>
         ) : null}
+        <SoftwareCredit />
+      </footer>
+    </article>
+  );
+}
+
+/** Over, short or exact, and by how much, for a count less what should be there. */
+function overOrShort(difference: string): { word: string; by: string } {
+  const cents = toCents(difference);
+  return {
+    word: cents === 0 ? 'Exact' : cents > 0 ? 'Over' : 'Short',
+    by: rupees(fromCents(Math.abs(cents))),
+  };
+}
+
+/** An amount that can be below zero, as "−Rs.120.00". */
+function signedRupees(value: string): string {
+  const cents = toCents(value);
+  return `${cents < 0 ? '−' : ''}${rupees(fromCents(Math.abs(cents)))}`;
+}
+
+type Line = { label: string; value: string };
+
+/** The lines with an amount: nothing prints for what did not happen. */
+const happened = (lines: Line[]) =>
+  lines.filter(({ value }) => toCents(value) !== 0);
+
+/**
+ * A shift's report on the receipt roll, for the drawer's file: the bills,
+ * voids and refunds, payments, cash in and out, and the count at the end,
+ * with lines to sign. What should have been in the drawer, and over or short,
+ * print only for those who manage the drawer (`shift.figures`): cashiers count
+ * blind. In English, like the GRN: it is for the shop, not for customers.
+ */
+export function ShiftReportSlip({
+  report,
+  settings,
+  printedAt,
+}: {
+  report: ShiftReport;
+  /** The shop's receipt settings: its logo, name and address. */
+  settings?: ReceiptSettings | null;
+  printedAt: string;
+}) {
+  const { shift, bills, returns, payments, movements } = report;
+  const { figures, openingCheck } = shift;
+  const heading = headingFor(shift.shop, settings);
+  const when = (value: string) => `${printDate(value)} ${printTime(value)}`;
+  const endedBy =
+    shift.closedBy && shift.closedBy.id !== shift.cashier?.id
+      ? shift.closedBy.fullName
+      : null;
+  const counts = CASH_DENOMINATIONS.map((value) => ({
+    value,
+    many: shift.closingCounts?.[`${value}`] ?? 0,
+  })).filter(({ many }) => many > 0);
+  const givenBack = happened([
+    { label: '  In cash', value: returns.cash },
+    { label: '  To card', value: returns.card },
+    { label: '  Off accounts', value: returns.credit },
+  ]);
+  const accounts = happened([
+    { label: 'Customers paid in cash', value: payments.customersCash },
+    { label: 'Customers paid by card', value: payments.customersCard },
+    { label: 'Paid to suppliers in cash', value: payments.suppliersCash },
+  ]);
+  const flows = figures
+    ? happened([
+        { label: '+ Cash on bills', value: figures.salesCash },
+        { label: '− Given back in cash', value: figures.refundsCash },
+        { label: '+ Paid by customers', value: figures.customerPayments },
+        { label: '− Paid to suppliers', value: figures.supplierPayments },
+        { label: '+ Cash in', value: figures.cashIn },
+        { label: '− Cash out', value: figures.cashOut },
+      ])
+    : [];
+  const result = figures?.difference ? overOrShort(figures.difference) : null;
+  const startCheck = openingCheck ? overOrShort(openingCheck.difference) : null;
+
+  return (
+    <article className="receipt" lang="en" aria-label="Shift report">
+      <header className="receipt__head">
+        <ShopHeading heading={heading} />
+        <div className="receipt__duplicate">SHIFT REPORT</div>
+      </header>
+
+      <div className="receipt__rule" />
+      <div className="receipt__meta">
+        <Pair label="Cashier" value={shift.cashier?.fullName ?? '—'} />
+        <Pair
+          label="Started"
+          value={`${when(shift.openedAt)}${shift.takenOver ? ' (taken over)' : ''}`}
+        />
+        {shift.closedAt ? (
+          <Pair label="Ended" value={when(shift.closedAt)} />
+        ) : null}
+        {endedBy ? <Pair label="Ended by" value={endedBy} /> : null}
+      </div>
+
+      <div className="receipt__rule" />
+      <Row label="Bills" value={String(bills.count)} />
+      <Row label="Sales" value={rupees(bills.total)} />
+      <Row label="  Cash" value={rupees(bills.cash)} />
+      <Row label="  Card" value={rupees(bills.card)} />
+      <Row label="  On credit" value={rupees(bills.credit)} />
+      {toCents(bills.discounts) > 0 ? (
+        <Row label="Discounts given" value={rupees(bills.discounts)} />
+      ) : null}
+      {toCents(bills.roundOff) > 0 ? (
+        <Row label="Round off" value={rupees(bills.roundOff)} />
+      ) : null}
+
+      <div className="receipt__rule" />
+      <Row
+        label={`Voids (${returns.voids})`}
+        value={rupees(returns.voidsAmount)}
+      />
+      <Row
+        label={`Refunds (${returns.refunds})`}
+        value={rupees(returns.refundsAmount)}
+      />
+      {givenBack.map(({ label, value }) => (
+        <Row key={label} label={label} value={rupees(value)} />
+      ))}
+
+      {accounts.length > 0 ? (
+        <>
+          <div className="receipt__rule" />
+          {accounts.map(({ label, value }) => (
+            <Row key={label} label={label} value={rupees(value)} />
+          ))}
+        </>
+      ) : null}
+
+      {movements.length > 0 ? (
+        <>
+          <div className="receipt__rule" />
+          <div className="receipt__section">Cash in and out</div>
+          {movements.map((movement) => (
+            <div key={movement.id} className="receipt__item">
+              <Row
+                label={`${printClock(movement.createdAt)} ${movement.type === 'in' ? 'In' : 'Out'} · ${CASH_MOVEMENT_REASON_LABELS[movement.reason]}`}
+                value={`${movement.type === 'in' ? '+' : '−'}${amount(movement.amount)}`}
+              />
+              <div className="receipt__sub">
+                {movement.note}
+                {movement.createdBy ? ` · ${movement.createdBy.fullName}` : ''}
+              </div>
+            </div>
+          ))}
+        </>
+      ) : null}
+
+      <div className="receipt__rule" />
+      <Row label="Cash at the start" value={rupees(shift.opening)} />
+      {startCheck ? (
+        <Row
+          label="  Start check"
+          value={
+            startCheck.word === 'Exact'
+              ? 'Exact'
+              : `${startCheck.word} ${startCheck.by}`
+          }
+        />
+      ) : null}
+      {flows.map(({ label, value }) => (
+        <Row key={label} label={label} value={rupees(value)} />
+      ))}
+      {figures ? (
+        <Row
+          label="Should be in the drawer"
+          value={signedRupees(figures.expected)}
+        />
+      ) : null}
+      <Row
+        label="Counted at the end"
+        value={rupees(shift.counted ?? '0')}
+        strong
+      />
+      {result ? (
+        <Row label={result.word.toUpperCase()} value={result.by} strong />
+      ) : null}
+
+      <div className="receipt__rule" />
+      <div className="receipt__section">Notes and coins counted</div>
+      {counts.length > 0 ? (
+        counts.map(({ value, many }) => (
+          <Row
+            key={value}
+            label={`${WHOLE.format(value)} x ${many}`}
+            value={amount(fromCents(value * 100 * many))}
+          />
+        ))
+      ) : (
+        <div>The drawer was empty.</div>
+      )}
+
+      {shift.note ? (
+        <>
+          <div className="receipt__rule" />
+          <div className="receipt__note">Note: {shift.note}</div>
+        </>
+      ) : null}
+
+      <div className="receipt__rule" />
+      <div className="receipt__sign">
+        <span>Cashier</span>
+        <span />
+      </div>
+      <div className="receipt__sign">
+        <span>Checked by</span>
+        <span />
+      </div>
+
+      <footer className="receipt__foot">
+        <div className="receipt__printed">Printed {when(printedAt)}</div>
         <SoftwareCredit />
       </footer>
     </article>

@@ -10,6 +10,7 @@ import { createLoggerConfig } from '../config/logger.config';
 import { ApprovalsModule } from '../modules/approvals/approvals.module';
 import { AuditModule } from '../modules/audit/audit.module';
 import { AuthModule } from '../modules/auth/auth.module';
+import { CashModule } from '../modules/cash/cash.module';
 import { CustomersModule } from '../modules/customers/customers.module';
 import { JwtAuthGuard } from '../modules/auth/guards/jwt-auth.guard';
 import { PermissionsGuard } from '../modules/auth/guards/permissions.guard';
@@ -17,6 +18,7 @@ import { HealthModule } from '../modules/health/health.module';
 import { ProductsModule } from '../modules/products/products.module';
 import { ReceiptSettingsModule } from '../modules/receipt-settings/receipt-settings.module';
 import { SalesModule } from '../modules/sales/sales.module';
+import { ShiftsModule } from '../modules/shifts/shifts.module';
 import { StockModule } from '../modules/stock/stock.module';
 import { SuppliersModule } from '../modules/suppliers/suppliers.module';
 import { ShopsModule } from '../modules/shops/shops.module';
@@ -58,6 +60,8 @@ import { UsersModule } from '../modules/users/users.module';
     SuppliersModule,
     CustomersModule,
     SalesModule,
+    CashModule,
+    ShiftsModule,
     ApprovalsModule,
     ReceiptSettingsModule,
     HealthModule,

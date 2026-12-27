@@ -35,6 +35,7 @@ export const PERMISSIONS = [
   'sales:read-all',
   'sales:void',
   'sales:discount',
+  'cash:manage',
   // Customers
   'customers:read',
   'customers:manage',
@@ -130,6 +131,12 @@ export const PERMISSION_DETAILS: Record<
     label: 'Give discounts',
     description:
       'Give item discounts and waive small amounts off a bill (151 → 150).',
+    group: 'Sales',
+  },
+  'cash:manage': {
+    label: 'Manage the cash drawer',
+    description:
+      'Put cash into the drawer or take it out without an admin’s PIN, use the till without being on shift, end anyone’s shift, and see what should have been in the drawer and whether each shift was over or short. Without it, cashiers use the till only on their own shift, need an admin to approve each cash in or out, and count the drawer without seeing what should be there.',
     group: 'Sales',
   },
   'customers:read': {
@@ -230,6 +237,7 @@ export const ASSIGNABLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'sales:discount',
     'sales:read-all',
     'sales:void',
+    'cash:manage',
     'products:manage',
     'inventory:adjust',
     'inventory:transfer',

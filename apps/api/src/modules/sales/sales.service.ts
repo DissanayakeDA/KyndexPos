@@ -52,6 +52,8 @@ import type { RequestMeta } from '../../common/http/request-meta';
 import { AuditService } from '../audit/audit.service';
 import { canAccessShop, type Principal } from '../auth/principal';
 import { canSeeCost, escapeLike, readShopFilter } from '../products/shop-scope';
+import { lockDrawer } from '../shifts/drawer-flows';
+import { assertOnShift } from '../shifts/on-shift';
 import { returnedQuantities, saleReturnsOf } from './sale-returns.views';
 import { saleSummaryColumns, toSaleSummary } from './sales.views';
 
@@ -85,7 +87,11 @@ export function shopToday(now = new Date()): string {
 }
 
 /** Rows made on these shop-local dates, both inclusive. */
-function createdBetween(column: PgColumn, from?: string, to?: string): SQL[] {
+export function createdBetween(
+  column: PgColumn,
+  from?: string,
+  to?: string,
+): SQL[] {
   const conditions: SQL[] = [];
   if (from)
     conditions.push(
@@ -204,12 +210,9 @@ export class SalesService {
 
     try {
       const saleId = await this.db.transaction(async (tx) => {
-        // One bill at a time per shop, so bill numbers count up without gaps.
-        await tx
-          .select({ id: shops.id })
-          .from(shops)
-          .where(eq(shops.id, shopId))
-          .for('no key update');
+        // One bill at a time per shop, so bill numbers count up without gaps,
+        // and each bill falls wholly inside a shift or outside it.
+        const { now } = await lockDrawer(tx, shopId);
         const [existing] = await tx
           .select({ id: sales.id })
           .from(sales)
@@ -218,6 +221,7 @@ export class SalesService {
           )
           .limit(1);
         if (existing) return existing.id;
+        await assertOnShift(tx, principal, shopId, 'bill');
 
         const productIds = [
           ...new Set(input.lines.map((line) => line.productId)),
@@ -339,6 +343,7 @@ export class SalesService {
           .values({
             shopId,
             number: (last ?? 0) + 1,
+            createdAt: now,
             clientRef: input.clientRef,
             priceTier: input.priceTier,
             paymentMethod: input.paymentMethod,

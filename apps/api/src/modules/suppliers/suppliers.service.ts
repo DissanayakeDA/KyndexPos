@@ -34,6 +34,8 @@ import { toLimitOffset } from '../../common/http/pagination';
 import type { RequestMeta } from '../../common/http/request-meta';
 import { AuditService } from '../audit/audit.service';
 import { canAccessShop, isSuperAdmin, type Principal } from '../auth/principal';
+import { lockDrawer } from '../shifts/drawer-flows';
+import { assertOnShift } from '../shifts/on-shift';
 import {
   assertShopExists,
   escapeLike,
@@ -273,6 +275,17 @@ export class SuppliersService {
   ): Promise<Supplier> {
     try {
       await this.db.transaction(async (tx) => {
+        // Cash comes out of the drawer: hold it before the supplier, so the
+        // payment falls wholly inside a shift or outside it.
+        const paidAt =
+          input.payment.method === 'cash'
+            ? (
+                await lockDrawer(
+                  tx,
+                  (await findSupplier(tx, principal, id)).shopId,
+                )
+              ).now
+            : undefined;
         const supplier = await findSupplier(tx, principal, id, { lock: true });
         const [existing] = await tx
           .select({ id: supplierEntries.id })
@@ -285,6 +298,14 @@ export class SuppliersService {
           )
           .limit(1);
         if (existing) return;
+        // Cashiers pay out cash only on their own shift.
+        if (input.payment.method === 'cash')
+          await assertOnShift(
+            tx,
+            principal,
+            supplier.shopId,
+            'pay suppliers in cash',
+          );
 
         const saved = await saveSupplierPayment(tx, {
           supplier,
@@ -292,6 +313,7 @@ export class SuppliersService {
           clientRef: input.clientRef,
           note: input.note,
           userId: principal.userId,
+          paidAt,
         });
         await this.audit.record(
           {

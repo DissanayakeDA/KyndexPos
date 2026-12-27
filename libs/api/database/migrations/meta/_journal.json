@@ -64,6 +64,20 @@
       "when": 1798303921658,
       "tag": "0008_supplier_payments_and_cheques",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798310927454,
+      "tag": "0009_cash_movements",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798317547977,
+      "tag": "0010_cash_shifts",
+      "breakpoints": true
     }
   ]
 }

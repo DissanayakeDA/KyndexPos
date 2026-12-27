@@ -2,6 +2,8 @@
 
 import {
   IconCash,
+  IconClockPlay,
+  IconClockStop,
   IconCreditCard,
   IconEraser,
   IconMinus,
@@ -11,6 +13,7 @@ import {
   IconTrash,
   IconX,
 } from '@tabler/icons-react';
+import Link from 'next/link';
 import {
   type KeyboardEvent,
   type ReactNode,
@@ -62,6 +65,7 @@ import {
   updateBill,
 } from '../../../lib/till-draft';
 import { revealOption, stepOption } from '../../../lib/listbox';
+import type { ShiftLink } from '../../../lib/shifts';
 import { useInBrowser } from '../../../lib/use-in-browser';
 import {
   completeSaleAction,
@@ -104,6 +108,8 @@ interface TillOptions {
 interface TillProps extends TillOptions {
   /** Where the open bills are kept in this tab: see `tillDraftKey`. */
   draftKey: string;
+  /** To start the user's shift, or end it. */
+  shift: ShiftLink | null;
 }
 
 /**
@@ -122,7 +128,7 @@ export function Till(props: TillProps) {
  * The bills open on the till. One is on screen; the others wait, put aside
  * while the customer fetches something, until the cashier switches back.
  */
-function TillBills({ draftKey, ...options }: TillProps) {
+function TillBills({ draftKey, shift, ...options }: TillProps) {
   const [open, setOpen] = useState<OpenBills>(() =>
     loadOpenBills(draftKey, newRef()),
   );
@@ -150,6 +156,7 @@ function TillBills({ draftKey, ...options }: TillProps) {
           locked={locked}
           onSwitch={(id) => setOpen((current) => switchBill(current, id))}
           onNew={newBill}
+          shift={shift}
         />
       )}
     />
@@ -162,12 +169,14 @@ function BillTabs({
   locked,
   onSwitch,
   onNew,
+  shift,
 }: {
   open: OpenBills;
   /** While a sale is saving or its receipt is up. */
   locked: boolean;
   onSwitch: (id: string) => void;
   onNew: () => void;
+  shift: ShiftLink | null;
 }) {
   const canOpen = canOpenBill(open);
   return (
@@ -214,6 +223,33 @@ function BillTabs({
         <IconPlus size={16} stroke={1.75} aria-hidden="true" />
         New bill (F4)
       </button>
+      {/* Open bills are kept in this tab, so they are here on coming back. */}
+      <Link
+        href="/cash/new"
+        className="button button--secondary till-bills__cash"
+        title="Put cash into the drawer or take it out"
+      >
+        <IconCash size={16} stroke={1.75} aria-hidden="true" />
+        Cash in/out
+      </Link>
+      {shift ? (
+        <Link
+          href={shift.href}
+          className="button button--secondary till-bills__shift"
+          title={
+            shift.label === 'End shift'
+              ? 'Count the drawer and end your shift'
+              : 'Count the drawer and start your shift'
+          }
+        >
+          {shift.label === 'End shift' ? (
+            <IconClockStop size={16} stroke={1.75} aria-hidden="true" />
+          ) : (
+            <IconClockPlay size={16} stroke={1.75} aria-hidden="true" />
+          )}
+          {shift.label}
+        </Link>
+      ) : null}
     </div>
   );
 }

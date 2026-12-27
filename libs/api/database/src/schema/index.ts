@@ -12,9 +12,11 @@
  * - Every operational table carries a `shop_id`, the tenant boundary.
  */
 export * from './audit-logs';
+export * from './cash';
 export * from './enums';
 export * from './products';
 export * from './sales';
+export * from './shifts';
 export * from './shops';
 export * from './suppliers';
 export * from './users';

@@ -43,6 +43,8 @@ import { toLimitOffset } from '../../common/http/pagination';
 import type { RequestMeta } from '../../common/http/request-meta';
 import { AuditService } from '../audit/audit.service';
 import { canAccessShop, type Principal } from '../auth/principal';
+import { lockDrawer } from '../shifts/drawer-flows';
+import { assertOnShift } from '../shifts/on-shift';
 import { escapeLike, readShopFilter } from '../products/shop-scope';
 import {
   paymentColumns,
@@ -231,6 +233,12 @@ export class GoodsReceiptsService {
         await tx.execute(
           sql`select pg_advisory_xact_lock(hashtextextended(${`goods_receipts:${shopId}`}, 0))`,
         );
+        // Paid in cash: it comes out of the drawer, so hold the drawer before
+        // any row, as bills do. The payment falls wholly inside a shift or not.
+        const paidAt =
+          input.payment?.method === 'cash'
+            ? (await lockDrawer(tx, shopId)).now
+            : undefined;
         const [existing] = await tx
           .select({ id: goodsReceipts.id })
           .from(goodsReceipts)
@@ -242,6 +250,9 @@ export class GoodsReceiptsService {
           )
           .limit(1);
         if (existing) return existing.id;
+        // Cashiers pay out cash only on their own shift.
+        if (input.payment?.method === 'cash')
+          await assertOnShift(tx, principal, shopId, 'pay suppliers in cash');
 
         const supplier = await findSupplier(tx, principal, input.supplierId, {
           lock: true,
@@ -479,6 +490,7 @@ export class GoodsReceiptsService {
               payment: input.payment,
               goodsReceiptId: receipt.id,
               userId: principal.userId,
+              paidAt,
             })
           : null;
 
