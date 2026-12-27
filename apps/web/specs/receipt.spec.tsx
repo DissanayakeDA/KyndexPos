@@ -178,6 +178,7 @@ describe('Receipt with the shop’s settings', () => {
     ).toBe(settings.logo);
     expect(screen.getByText('ස්තූතියි, නැවත එන්න.')).toBeTruthy();
     expect(screen.getByText('Software by KyndexPos')).toBeTruthy();
+    expect(screen.getByText('Tel : 0761 628 686')).toBeTruthy();
   });
 
   it('labels the bill in Sinhala, with MRP and our price for each item', () => {

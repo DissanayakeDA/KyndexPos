@@ -58,7 +58,7 @@ const printTime = (value: string) => TIME.format(new Date(value));
 const printClock = (value: string) => CLOCK.format(new Date(value));
 
 /** The software's own line, at the foot of every bill and slip. */
-const SOFTWARE_CREDIT = ['Software by KyndexPos', 'Tel : 0772 484 930'];
+const SOFTWARE_CREDIT = ['Software by KyndexPos', 'Tel : 0761 628 686'];
 
 /** A bill's date and time as shown in the app: in the shop's time zone. */
 export function formatBillTime(value: string): string {
