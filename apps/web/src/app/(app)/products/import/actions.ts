@@ -33,7 +33,13 @@ export async function importProductsAction(
     }
     if (!Array.isArray(rows))
       return { step: 'upload', error: 'Choose the file again.' };
-    return send({ shopId, rows: rows as SheetRow[], fileName, dryRun: false });
+    return send({
+      shopId,
+      rows: rows as SheetRow[],
+      fileName,
+      reorderLevels: stringField(formData, 'reorderLevels') === '1',
+      dryRun: false,
+    });
   }
 
   const file = formData.get('file');
@@ -54,6 +60,7 @@ export async function importProductsAction(
     };
 
   let rows: SheetRow[];
+  let reorderLevels: boolean;
   try {
     const sheet = readProductSheet(
       await readUploadedWorkbook(await file.arrayBuffer()),
@@ -61,25 +68,28 @@ export async function importProductsAction(
     if (sheet.problems.length > 0)
       return { step: 'upload', fileName, problems: sheet.problems };
     rows = sheet.rows;
+    reorderLevels = sheet.fields.includes('reorderLevel');
   } catch (error) {
     if (error instanceof WorkbookReadError)
       return { step: 'upload', fileName, error: error.message };
     throw error;
   }
-  return send({ shopId, rows, fileName, dryRun: true });
+  return send({ shopId, rows, fileName, reorderLevels, dryRun: true });
 }
 
 async function send(input: {
   shopId: string | undefined;
   rows: SheetRow[];
   fileName: string | undefined;
+  /** The sheet has the Reorder level column. */
+  reorderLevels: boolean;
   dryRun: boolean;
 }): Promise<ImportState> {
-  const { shopId, rows, fileName, dryRun } = input;
+  const { shopId, rows, fileName, reorderLevels, dryRun } = input;
   try {
     const result = await apiFetch<ProductImportResult>(
       '/api/v1/products/import',
-      { method: 'POST', body: { shopId, dryRun, rows } },
+      { method: 'POST', body: { shopId, dryRun, reorderLevels, rows } },
     );
     if (result.saved) return { step: 'done', fileName, result };
     return {
@@ -88,6 +98,7 @@ async function send(input: {
       result,
       // Kept for the import step only when there is something to save.
       rows: result.issues.length === 0 ? JSON.stringify(rows) : undefined,
+      reorderLevels,
     };
   } catch (error) {
     if (error instanceof ApiRequestError) {

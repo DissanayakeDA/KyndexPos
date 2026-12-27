@@ -21,6 +21,7 @@ const milk: ExistingProduct = {
   retailPrice: '1150.00',
   sellingPrice: '1100.00',
   stockQuantity: '12.000',
+  reorderLevel: '6.000',
 };
 const rice: ExistingProduct = {
   ...milk,
@@ -187,5 +188,45 @@ describe('planImport', () => {
       [3, 'barcode'],
       [5, 'name'],
     ]);
+  });
+
+  describe('reorder levels', () => {
+    const milkRow = (values: Partial<ProductImportRow> = {}) =>
+      row({ row: 2, barcode: '4792001', ...values });
+
+    it('keeps them when the sheet has no Reorder level column', () => {
+      const plan = planImport([milkRow()], [milk], categories);
+      expect(plan.unchanged).toBe(1);
+      expect(plan.updates).toHaveLength(0);
+    });
+
+    it('changes them, and an empty cell clears one, when the sheet has the column', () => {
+      const changed = planImport(
+        [milkRow({ reorderLevel: '10.000' })],
+        [milk],
+        categories,
+        { reorderLevels: true },
+      );
+      expect(changed.updates[0]?.changes).toEqual({
+        reorderLevel: { from: '6.000', to: '10.000' },
+      });
+
+      const cleared = planImport([milkRow()], [milk], categories, {
+        reorderLevels: true,
+      });
+      expect(cleared.updates[0]?.changes).toEqual({
+        reorderLevel: { from: '6.000', to: null },
+      });
+    });
+
+    it('gives new products the one in the row', () => {
+      const plan = planImport(
+        [row({ row: 2, barcode: '999', reorderLevel: '4.000' })],
+        [milk],
+        categories,
+        { reorderLevels: true },
+      );
+      expect(plan.creates[0]?.details.reorderLevel).toBe('4.000');
+    });
   });
 });

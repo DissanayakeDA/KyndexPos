@@ -1,0 +1,2 @@
+ALTER TABLE "products" ADD COLUMN "reorder_level" numeric(14, 3);--> statement-breakpoint
+ALTER TABLE "products" ADD CONSTRAINT "products_reorder_level_positive" CHECK ("products"."reorder_level" is null or "products"."reorder_level" > 0);

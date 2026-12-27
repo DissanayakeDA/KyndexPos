@@ -90,6 +90,7 @@ export class ProductImportService {
               retailPrice: products.retailPrice,
               sellingPrice: products.sellingPrice,
               stockQuantity: products.stockQuantity,
+              reorderLevel: products.reorderLevel,
             })
             .from(products)
             .where(and(eq(products.shopId, shopId), or(...matchConditions)))
@@ -100,7 +101,9 @@ export class ProductImportService {
         .where(eq(productCategories.shopId, shopId)),
     ]);
 
-    const plan = planImport(rows, existing, categories);
+    const plan = planImport(rows, existing, categories, {
+      reorderLevels: input.reorderLevels,
+    });
     const issues = [...rowIssues, ...plan.issues].sort((a, b) => a.row - b.row);
     const result: ProductImportResult = {
       dryRun: input.dryRun,
@@ -181,6 +184,7 @@ export class ProductImportService {
         wholesalePrice: details.wholesalePrice,
         retailPrice: details.retailPrice,
         sellingPrice: details.sellingPrice,
+        reorderLevel: details.reorderLevel,
       });
 
       // Ids are made here, so each stock movement and audit entry is tied to
@@ -255,6 +259,7 @@ export class ProductImportService {
               wholesalePrice: excluded('wholesale_price'),
               retailPrice: excluded('retail_price'),
               sellingPrice: excluded('selling_price'),
+              reorderLevel: excluded('reorder_level'),
               updatedAt: sql`now()`,
             },
           });

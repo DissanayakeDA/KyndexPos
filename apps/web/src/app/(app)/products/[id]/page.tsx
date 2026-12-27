@@ -141,6 +141,12 @@ export default async function ProductPage({
                   <dd>{formatMoney(product.retailPrice)}</dd>
                   <dt>Wholesale price</dt>
                   <dd>{formatMoney(product.wholesalePrice)}</dd>
+                  <dt>Reorder level</dt>
+                  <dd>
+                    {product.reorderLevel === null
+                      ? 'Not set'
+                      : `${formatQuantity(product.reorderLevel)} ${product.unit}`}
+                  </dd>
                 </dl>
               )}
             </div>
@@ -157,6 +163,18 @@ export default async function ProductPage({
                     {inStock.length > 1 ? ` in ${inStock.length} batches` : ''}
                   </div>
                 </div>
+                {Number(product.stockQuantity) <= 0 ? (
+                  <span className="badge badge--down">Out of stock</span>
+                ) : product.reorderLevel !== null &&
+                  Number(product.stockQuantity) <=
+                    Number(product.reorderLevel) ? (
+                  <span
+                    className="badge badge--warn"
+                    title={`At or below the reorder level of ${formatQuantity(product.reorderLevel)} ${product.unit}`}
+                  >
+                    Low stock
+                  </span>
+                ) : null}
               </div>
               <div className="metric__foot">
                 <span className="stock-summary">

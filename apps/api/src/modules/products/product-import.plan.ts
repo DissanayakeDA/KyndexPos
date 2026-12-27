@@ -20,6 +20,7 @@ export interface ExistingProduct {
   retailPrice: string;
   sellingPrice: string;
   stockQuantity: string;
+  reorderLevel: string | null;
 }
 
 export interface ExistingCategory {
@@ -38,6 +39,7 @@ export interface ImportDetails {
   wholesalePrice: string;
   retailPrice: string;
   sellingPrice: string;
+  reorderLevel: string | null;
 }
 
 export type Changes = Record<string, { from: unknown; to: unknown }>;
@@ -96,11 +98,15 @@ const key = (name: string) => name.trim().toLowerCase();
  * (matched by product ID, else barcode, else an unambiguous name when the row
  * has neither), which change nothing, and every problem.
  * Pure, so it is tested without a database.
+ *
+ * `reorderLevels` says the sheet has a Reorder level column. Without one,
+ * the products it updates keep their reorder levels.
  */
 export function planImport(
   rows: readonly ProductImportRow[],
   existing: readonly ExistingProduct[],
   categories: readonly ExistingCategory[],
+  { reorderLevels = false }: { reorderLevels?: boolean } = {},
 ): ImportPlan {
   const issues: ProductImportIssue[] = [];
   const byId = new Map(existing.map((product) => [product.id, product]));
@@ -227,6 +233,9 @@ export function planImport(
       wholesalePrice: row.wholesalePrice,
       retailPrice: row.retailPrice,
       sellingPrice: row.sellingPrice,
+      reorderLevel: reorderLevels
+        ? (row.reorderLevel ?? null)
+        : (match?.reorderLevel ?? null),
     };
 
     if (!match) {
@@ -246,6 +255,7 @@ export function planImport(
       wholesalePrice: match.wholesalePrice,
       retailPrice: match.retailPrice,
       sellingPrice: match.sellingPrice,
+      reorderLevel: match.reorderLevel,
     };
     const changes: Changes = {};
     for (const field of Object.keys(details) as (keyof ImportDetails)[]) {

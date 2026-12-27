@@ -177,6 +177,11 @@ function Preview({
             {shopField}
             <input type="hidden" name="intent" value="import" />
             <input type="hidden" name="rows" value={state.rows ?? ''} />
+            <input
+              type="hidden"
+              name="reorderLevels"
+              value={state.reorderLevels ? '1' : ''}
+            />
             <input type="hidden" name="fileName" value={state.fileName ?? ''} />
             <SubmitButton variant="success" pendingLabel="Importing…">
               {importLabel(result.created, result.updated)}
