@@ -283,23 +283,30 @@ export function ProductForm({
         </label>
       ) : null}
 
-      {product ? null : (
-        <>
-          <h2 className="form__section">Stock</h2>
-          <div className="form-grid form-grid--4">
-            <Field
-              label={`Starting stock (${unit})`}
-              name="startingStock"
-              inputMode="decimal"
-              autoComplete="off"
-              defaultValue={initial('startingStock')}
-              placeholder="0"
-              error={errors['startingStock']}
-              hint="How many you have now, at these prices. Becomes batch 1."
-            />
-          </div>
-        </>
-      )}
+      <h2 className="form__section">Stock</h2>
+      <div className="form-grid form-grid--4">
+        {product ? null : (
+          <Field
+            label={`Starting stock (${unit})`}
+            name="startingStock"
+            inputMode="decimal"
+            autoComplete="off"
+            defaultValue={initial('startingStock')}
+            placeholder="0"
+            error={errors['startingStock']}
+            hint="How many you have now, at these prices. Becomes batch 1."
+          />
+        )}
+        <Field
+          label={`Reorder level (${unit}, optional)`}
+          name="reorderLevel"
+          inputMode="decimal"
+          autoComplete="off"
+          defaultValue={initial('reorderLevel', plain(product?.reorderLevel))}
+          error={errors['reorderLevel']}
+          hint="Stock alerts show the product as low when its stock falls to this or below."
+        />
+      </div>
 
       <div className="row">
         <SubmitButton pendingLabel={pendingLabel}>{submitLabel}</SubmitButton>

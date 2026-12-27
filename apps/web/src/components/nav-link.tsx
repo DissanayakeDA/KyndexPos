@@ -6,6 +6,7 @@ import {
   IconCash,
   IconCashRegister,
   IconCategory,
+  IconChartBar,
   IconClockHour4,
   IconFileInvoice,
   IconHistory,
@@ -24,6 +25,7 @@ import type { NavIcon } from '../lib/navigation';
 
 const ICONS = {
   dashboard: IconLayoutGrid,
+  analysis: IconChartBar,
   billing: IconCashRegister,
   sales: IconReceipt,
   cash: IconCash,

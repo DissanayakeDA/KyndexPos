@@ -193,6 +193,7 @@ function addInstructionsSheet(workbook: Workbook, options: WorkbookOptions) {
     '',
     'Updating products: export the products, change the rows and import the file again. A row with a Product ID updates that product. A row without one updates the product with the same barcode, or the product with the same name when neither has a barcode; otherwise it is added as a new product.',
     'Stock is only used for new products. Change the stock of an existing product through stock entries.',
+    'Reorder level: a product shows as low stock in the stock alerts once its stock falls to this or below. Empty a cell to remove the alert. A file without the Reorder level column keeps the levels the products have.',
   ];
   for (const step of steps) {
     const row = sheet.addRow([step]);
@@ -221,6 +222,8 @@ function addInstructionsSheet(workbook: Workbook, options: WorkbookOptions) {
     sellingPrice:
       'The price charged at the till. Not more than the retail price (MRP).',
     stock: 'Starting stock of a new product, in its unit. Empty means 0.',
+    reorderLevel:
+      'Optional. The stock at which the product shows as low, in its unit, for example 6. Empty means no low stock alert.',
     id: 'Filled in by the export. Leave it unchanged, or empty for a new product.',
   };
   for (const column of sheetColumns({ includeCost: true })) {
@@ -281,6 +284,7 @@ function addExampleSheet(workbook: Workbook) {
     retailPrice: 1100,
     sellingPrice: 1050,
     stock: 24,
+    reorderLevel: 6,
   });
   sheet.addRow({
     name: 'Red raw rice',
@@ -291,6 +295,7 @@ function addExampleSheet(workbook: Workbook) {
     retailPrice: 260,
     sellingPrice: 240,
     stock: 50.5,
+    reorderLevel: 10,
   });
 }
 

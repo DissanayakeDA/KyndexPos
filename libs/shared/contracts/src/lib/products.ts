@@ -125,13 +125,20 @@ const productFields = {
   retailPrice: moneySchema('the retail price'),
   /** "Our price": what the shop charges retail customers. Never above the MRP. */
   sellingPrice: moneySchema('our price'),
+  /**
+   * Stock alerts show the product as low when its stock falls to this or
+   * below. Left out, only running out shows.
+   */
+  reorderLevel: quantitySchema('the reorder level').optional(),
 };
 
 type ProductFields = {
+  unit: ProductUnit;
   categoryId?: string;
   categoryName?: string;
   retailPrice: string;
   sellingPrice: string;
+  reorderLevel?: string;
 };
 
 function checkProduct(value: ProductFields, ctx: z.RefinementCtx): void {
@@ -148,6 +155,21 @@ function checkProduct(value: ProductFields, ctx: z.RefinementCtx): void {
       path: ['sellingPrice'],
       message: 'Our price cannot be more than the retail price (MRP)',
     });
+  }
+  // Only a level read as a number ("6.000"): one that could not be read
+  // already has its message.
+  if (
+    value.reorderLevel !== undefined &&
+    /^\d+\.\d{3}$/.test(value.reorderLevel)
+  ) {
+    if (Number(value.reorderLevel) > 0)
+      checkWholeQuantity(value.unit, value.reorderLevel, 'reorderLevel', ctx);
+    else
+      ctx.addIssue({
+        code: 'custom',
+        path: ['reorderLevel'],
+        message: 'Enter a reorder level above 0, or leave it empty',
+      });
   }
 }
 
@@ -219,6 +241,8 @@ export interface ProductSummary {
   retailPrice: string;
   sellingPrice: string;
   stockQuantity: string;
+  /** Low when the stock is at or below it. Null when none is set. */
+  reorderLevel: string | null;
   /**
    * Lowest and highest "our price" of the stock on hand. They differ when
    * batches bought at different prices are in stock. Null when out of stock.
@@ -357,6 +381,7 @@ export const productImportRowSchema = z
     sellingPrice: moneySchema('our price'),
     /** Starting stock for new products. Ignored for existing ones. */
     stock: quantitySchema('the stock').optional(),
+    reorderLevel: quantitySchema('the reorder level').optional(),
   })
   .superRefine((value, ctx) => {
     checkProduct(value, ctx);
@@ -369,6 +394,11 @@ export const importProductsRequestSchema = z.object({
   shopId: z.uuid().optional(),
   /** Check the rows and report what would change, without saving. */
   dryRun: z.boolean().default(false),
+  /**
+   * The sheet has a Reorder level column, so an empty cell clears a product's
+   * reorder level. Without the column, products keep the ones they have.
+   */
+  reorderLevels: z.boolean().default(false),
   /** Validated row by row, so every problem is reported with its row number. */
   rows: z
     .array(z.unknown())

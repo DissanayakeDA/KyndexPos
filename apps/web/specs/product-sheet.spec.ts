@@ -24,6 +24,7 @@ const HEADER = [
   'Retail price (MRP)',
   'Our price',
   'Stock',
+  'Reorder level',
   'Product ID (leave as is)',
 ];
 
@@ -41,6 +42,7 @@ function product(overrides: Partial<ProductSummary> = {}): ProductSummary {
     retailPrice: '1100.00',
     sellingPrice: '1050.50',
     stockQuantity: '12.000',
+    reorderLevel: '6.000',
     stockPriceRange: { min: '1050.50', max: '1050.50' },
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',
@@ -121,6 +123,38 @@ describe('readProductSheet', () => {
     ]);
   });
 
+  it('lists the columns the sheet has, filled or not', () => {
+    const withLevels = readProductSheet([
+      [...HEADER],
+      ['Milk', '', 'pcs', '', '', 950, 1000, 1100, 1050, 12, '', ''],
+    ]);
+    expect(withLevels.fields).toContain('reorderLevel');
+    expect(withLevels.rows[0]).not.toHaveProperty('reorderLevel');
+
+    // An older sheet, from before reorder levels.
+    const older = readProductSheet([
+      HEADER.filter((header) => header !== 'Reorder level'),
+      ['Milk', '', 'pcs', '', '', 950, 1000, 1100, 1050, 12, ''],
+    ]);
+    expect(older.problems).toEqual([]);
+    expect(older.fields).not.toContain('reorderLevel');
+  });
+
+  it('reads a reorder level under its other names', () => {
+    const { rows } = readProductSheet([
+      [
+        'Name',
+        'Buying price',
+        'Wholesale price',
+        'MRP',
+        'Our price',
+        'Min stock',
+      ],
+      ['Milk', 950, 1000, 1100, 1050, 6],
+    ]);
+    expect(rows[0]?.reorderLevel).toBe('6');
+  });
+
   it('keeps an unknown unit as typed, for the API to report', () => {
     const { rows } = readProductSheet([HEADER, ['Eggs', '', 'dozen']]);
     expect(rows[0]?.unit).toBe('dozen');
@@ -158,6 +192,7 @@ describe('workbooks', () => {
           category: null,
           supplierName: null,
           stockQuantity: '25.500',
+          reorderLevel: null,
         }),
       ],
       { includeCost: true, categories: ['Dairy'] },
@@ -179,6 +214,7 @@ describe('workbooks', () => {
         retailPrice: '1100',
         sellingPrice: '1050.5',
         stock: '12',
+        reorderLevel: '6',
         id: '7c1f0d3e-6a1b-4c55-9f1e-2b8d8b7a6c01',
       },
       {

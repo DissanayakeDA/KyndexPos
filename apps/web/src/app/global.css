@@ -78,6 +78,11 @@
   --purple: #6938ef;
   --purple-soft: #f0ebfd;
 
+  /* Chart series, in this order. Checked for colour blindness and contrast
+     on white: blue first, deep orange second. Text never takes these. */
+  --series-1: var(--info);
+  --series-2: var(--accent-text);
+
   --radius: 8px;
   --radius-sm: 8px;
   /* Nunito and Noto Sans Sinhala are loaded in app/layout.tsx; the rest are
@@ -3022,4 +3027,603 @@ textarea.input {
   margin-top: 14px;
   font-size: 10px;
   text-align: center;
+}
+
+/* ── Analysis ──────────────────────────────────────────────────────────────── */
+/* The line under the tabs is drawn inside the row, so the chosen tab's
+   underline covers it without the row overflowing. */
+.tabs {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  box-shadow: inset 0 -1px 0 var(--border);
+}
+
+.tabs__tab {
+  padding: 10px 14px;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.tabs__tab:hover {
+  color: var(--text);
+  text-decoration: none;
+}
+
+.tabs__tab--on {
+  border-bottom-color: var(--accent);
+  color: var(--text);
+}
+
+.period {
+  display: grid;
+  gap: 12px;
+  padding: 14px 16px;
+}
+
+.period__presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.period__custom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.period__custom .input,
+.period__custom .select {
+  width: auto;
+  height: 36px;
+}
+
+.period__custom .select {
+  min-width: 160px;
+}
+
+.period__custom .button {
+  height: 36px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.chip:hover {
+  background: var(--surface-hover);
+  text-decoration: none;
+}
+
+.chip--on,
+.chip--on:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+/* Two or three choices side by side: radios that look like a switch. */
+.segmented {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-muted);
+}
+
+.segmented__option {
+  position: relative;
+}
+
+.segmented__option input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.segmented__option span {
+  display: block;
+  padding: 5px 12px;
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.segmented__option:has(input:checked) span {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 1px 2px rgb(33 43 54 / 0.12);
+}
+
+.segmented__option:has(input:focus-visible) span {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 1px;
+}
+
+.analysis-heading h2 {
+  font-size: 18px;
+}
+
+.analysis-heading p {
+  margin-top: 2px;
+  font-size: 13px;
+}
+
+.analysis-note {
+  font-size: 13px;
+  text-align: right;
+}
+
+.analysis-footnote {
+  padding: 12px 16px;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+}
+
+.analysis > .analysis-footnote {
+  padding: 0;
+  border-top: none;
+}
+
+.analysis-hint {
+  padding: 16px 16px 0;
+}
+
+.analysis-tiles .figure {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 16px;
+}
+
+.figure .metric__value {
+  margin: 0;
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+}
+
+.figure--hero {
+  box-shadow: inset 0 3px 0 var(--accent);
+}
+
+.figure__sub {
+  display: grid;
+  gap: 2px;
+  font-size: 12px;
+}
+
+/* A change since the period before: an arrow and words, coloured to help. */
+.delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.delta--up {
+  color: var(--ok-text);
+}
+
+.delta--down {
+  color: var(--down-text);
+}
+
+.statement-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 32px;
+}
+
+@media (max-width: 900px) {
+  .statement-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.statement {
+  display: grid;
+  margin: 0;
+  font-size: 14px;
+}
+
+.statement__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.statement__row:last-child {
+  border-bottom: none;
+}
+
+.statement__row dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.statement__row--total {
+  border-bottom-color: var(--border-strong);
+  font-weight: 700;
+}
+
+.statement__notes {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+}
+
+.analysis-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px;
+}
+
+@media (max-width: 1000px) {
+  .analysis-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.busy {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  min-width: 0;
+}
+
+.busy__title {
+  font-size: 15px;
+}
+
+.busy__headline {
+  font-size: 14px;
+}
+
+/* Column charts: components/column-chart.tsx. */
+.chart {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+}
+
+.chart__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  font-size: 13px;
+}
+
+.chart__key {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.chart__swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+.chart__swatch--1,
+.chart__bar--1,
+.chart__line--1 {
+  background: var(--series-1);
+}
+
+.chart__swatch--2,
+.chart__bar--2,
+.chart__line--2 {
+  background: var(--series-2);
+}
+
+.chart__frame {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  grid-template-rows: 220px auto;
+  padding-top: 16px;
+}
+
+.chart__axis {
+  position: relative;
+  grid-row: 1;
+  grid-column: 1;
+}
+
+.chart__tick {
+  position: absolute;
+  right: 8px;
+  transform: translateY(50%);
+  color: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.chart__plot {
+  position: relative;
+  grid-row: 1;
+  grid-column: 2;
+}
+
+.chart__plot:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 4px;
+}
+
+.chart__grid {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 0;
+  border-top: 1px solid var(--border);
+}
+
+.chart__grid--zero {
+  border-top-color: var(--border-strong);
+}
+
+.chart__columns {
+  position: absolute;
+  inset: 0;
+  display: flex;
+}
+
+/* The whole column is the target: pointing anywhere on it reads it. */
+.chart__column {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 0 1px;
+}
+
+.chart__column.is-active {
+  background: rgb(33 43 54 / 0.05);
+}
+
+.chart__slot {
+  position: relative;
+  flex: 0 1 24px;
+  min-width: 0;
+  height: 100%;
+}
+
+.chart__bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-radius: 4px 4px 0 0;
+}
+
+.chart__bar--below {
+  border-radius: 0 0 4px 4px;
+}
+
+.chart__label {
+  position: absolute;
+  left: 50%;
+  margin-bottom: 4px;
+  transform: translateX(-50%);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.chart__tooltip {
+  position: absolute;
+  top: 8px;
+  z-index: 2;
+  display: grid;
+  gap: 4px;
+  min-width: 170px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  box-shadow: 0 4px 16px rgb(33 43 54 / 0.12);
+  font-size: 12px;
+  pointer-events: none;
+}
+
+.chart__tooltip--after {
+  transform: translateX(8px);
+}
+
+.chart__tooltip--before {
+  transform: translateX(calc(-100% - 8px));
+}
+
+.chart__tooltip-title {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.chart__tooltip-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.chart__line {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+.chart__ticks {
+  display: flex;
+  grid-row: 2;
+  grid-column: 2;
+  padding-top: 6px;
+}
+
+/* Centred under the column, even when wider than it. */
+.chart__ticks span {
+  display: flex;
+  flex: 1 1 0;
+  justify-content: center;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+/* The table twin of a chart. */
+.chart-table {
+  margin-top: 12px;
+  font-size: 13px;
+}
+
+.chart-table summary {
+  width: max-content;
+  color: var(--muted);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.chart-table summary:hover {
+  color: var(--text);
+}
+
+.chart-table[open] summary {
+  margin-bottom: 8px;
+}
+
+.chart-table .table-wrap {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+/* A share of the top item, under the figure the list is ranked by. */
+.meter {
+  display: block;
+  min-width: 96px;
+  height: 4px;
+  margin-top: 6px;
+  border-radius: 2px;
+  background: var(--border);
+}
+
+.meter__bar {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--series-1);
+}
+
+.alert-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 16px;
+}
+
+.alert-tile {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+  color: var(--text);
+}
+
+.alert-tile:hover {
+  background: var(--surface-hover);
+  text-decoration: none;
+}
+
+.alert-tile--on {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.alert-tile__icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-muted);
+  color: var(--muted);
+}
+
+.alert-tile--down .alert-tile__icon {
+  background: var(--down-soft);
+  color: var(--down-text);
+}
+
+.alert-tile--warn .alert-tile__icon {
+  background: var(--warn-soft);
+  color: var(--warn-text);
+}
+
+.alert-tile__text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.alert-tile__label {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.alert-tile__value {
+  font-size: 20px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.alert-tile__unit {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.alert-tile__sub {
+  font-size: 12px;
+}
+
+.filters--flat {
+  border-bottom: none;
 }

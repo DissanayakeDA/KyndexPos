@@ -30,6 +30,7 @@ const FIELDS = [
   'retailPrice',
   'sellingPrice',
   'startingStock',
+  'reorderLevel',
   'applyPricesToStock',
 ] as const;
 
@@ -50,6 +51,7 @@ function toRequest(values: Record<string, string | undefined>) {
     retailPrice: values['retailPrice'],
     sellingPrice: values['sellingPrice'],
     startingStock: values['startingStock'],
+    reorderLevel: values['reorderLevel'],
   };
 }
 

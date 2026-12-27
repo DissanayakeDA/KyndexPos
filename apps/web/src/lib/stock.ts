@@ -1,5 +1,7 @@
-/** Batches expiring within this many days are flagged. */
-export const EXPIRY_SOON_DAYS = 30;
+import { EXPIRY_SOON_DAYS } from '@kyndex-pos/shared-contracts';
+
+/** Batches expiring within this many days are flagged, as in the stock alerts. */
+export { EXPIRY_SOON_DAYS };
 
 /** Shops are in Sri Lanka: "today" is the date there. */
 const SHOP_TIME_ZONE = 'Asia/Colombo';

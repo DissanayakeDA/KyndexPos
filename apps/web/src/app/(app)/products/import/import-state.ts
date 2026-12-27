@@ -11,6 +11,11 @@ export interface ImportState {
   result?: ProductImportResult;
   /** The checked rows as JSON, sent again to import them. */
   rows?: string;
+  /**
+   * Whether the sheet has the Reorder level column. Without it, products keep
+   * the reorder levels they have, so an older sheet clears none of them.
+   */
+  reorderLevels?: boolean;
 }
 
 export const initialImportState: ImportState = { step: 'upload' };
