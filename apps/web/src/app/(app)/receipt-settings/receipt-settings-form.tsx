@@ -6,8 +6,11 @@ import {
   DEFAULT_RECEIPT_GREETINGS,
   RECEIPT_ADDRESS_MAX_LINES,
   RECEIPT_GREETING_MAX_LINES,
+  RECEIPT_ITEM_NAME_LABELS,
+  RECEIPT_ITEM_NAMES,
   RECEIPT_LANGUAGE_LABELS,
   RECEIPT_LANGUAGES,
+  type ReceiptItemNames,
   type ReceiptLanguage,
   type ReceiptSettings,
   type SaleDetail,
@@ -27,6 +30,7 @@ function sampleSale(settings: ReceiptSettings, createdAt: string): SaleDetail {
   const line = (
     id: string,
     productName: string,
+    productSinhalaName: string,
     retailPrice: string,
     unitPrice: string,
     quantity: string,
@@ -36,6 +40,7 @@ function sampleSale(settings: ReceiptSettings, createdAt: string): SaleDetail {
     lineNo: Number(id),
     productId: id,
     productName,
+    productSinhalaName,
     unit: 'pcs',
     quantity,
     unitPrice,
@@ -70,8 +75,24 @@ function sampleSale(settings: ReceiptSettings, createdAt: string): SaleDetail {
     refundedTotal: '0.00',
     createdAt,
     lines: [
-      line('1', 'Bath soap 100g', '150.00', '145.00', '2.000', '290.00'),
-      line('2', 'Milk powder 400g', '240.00', '230.00', '1.000', '230.00'),
+      line(
+        '1',
+        'Bath soap 100g',
+        'නාන සබන් 100g',
+        '150.00',
+        '145.00',
+        '2.000',
+        '290.00',
+      ),
+      line(
+        '2',
+        'Milk powder 400g',
+        'කිරිපිටි 400g',
+        '240.00',
+        '230.00',
+        '1.000',
+        '230.00',
+      ),
     ],
     cashTendered: '1000.00',
     changeDue: '480.00',
@@ -101,6 +122,9 @@ export function ReceiptSettingsForm({
   const [phone, setPhone] = useState(settings.phone);
   const [greeting, setGreeting] = useState(settings.greeting);
   const [language, setLanguage] = useState<ReceiptLanguage>(settings.language);
+  const [itemNames, setItemNames] = useState<ReceiptItemNames>(
+    settings.itemNames,
+  );
   const [logo, setLogo] = useState(settings.logo);
   /** Sent with the form: KEEP_LOGO, a new picture, or empty to take it off. */
   const [logoField, setLogoField] = useState(KEEP_LOGO);
@@ -139,6 +163,7 @@ export function ReceiptSettingsForm({
     phone,
     greeting,
     language,
+    itemNames,
     logo,
   };
 
@@ -297,6 +322,33 @@ export function ReceiptSettingsForm({
               {errors['language'] ? (
                 <span className="field__error">{errors['language']}</span>
               ) : null}
+            </div>
+
+            <div className="field">
+              <span className="field__label">Item names on the bill</span>
+              <div className="choice-row">
+                {RECEIPT_ITEM_NAMES.map((option) => (
+                  <label key={option} className="checkbox">
+                    <input
+                      type="radio"
+                      name="itemNames"
+                      value={option}
+                      checked={itemNames === option}
+                      onChange={() => setItemNames(option)}
+                    />
+                    <span>{RECEIPT_ITEM_NAME_LABELS[option]}</span>
+                  </label>
+                ))}
+              </div>
+              {errors['itemNames'] ? (
+                <span className="field__error">{errors['itemNames']}</span>
+              ) : (
+                <span className="field__hint">
+                  {itemNames === 'sinhala'
+                    ? 'Products with a Sinhala name print it. The others print their name. Set Sinhala names on each product, or in the Excel import.'
+                    : 'Every item prints its product name.'}
+                </span>
+              )}
             </div>
 
             <div className="row">

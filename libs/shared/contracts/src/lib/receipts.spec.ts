@@ -1,6 +1,7 @@
 import {
   DEFAULT_RECEIPT_GREETINGS,
   defaultReceiptSettings,
+  printedItemName,
   RECEIPT_LOGO_MAX_LENGTH,
   receiptHeading,
   updateReceiptSettingsRequestSchema,
@@ -12,6 +13,7 @@ const valid = {
   phone: '0740220141 / 0710824499',
   greeting: 'ස්තූතියි, නැවත එන්න.',
   language: 'si',
+  itemNames: 'sinhala',
 };
 
 const PNG = 'data:image/png;base64,iVBORw0KGgo=';
@@ -66,5 +68,44 @@ describe('receipt settings', () => {
     expect(english.name).toBe('Yuro Prime Mart');
     expect(english.addressLines).toEqual(['15/B1, Senasungoda', 'Pugoda']);
     expect(english.greetingLines).toEqual([DEFAULT_RECEIPT_GREETINGS.en]);
+  });
+
+  it('asks which names the bills print', () => {
+    expect(
+      updateReceiptSettingsRequestSchema.safeParse({
+        ...valid,
+        itemNames: undefined,
+      }).error?.issues[0]?.message,
+    ).toBe('Choose which names to print');
+    expect(
+      updateReceiptSettingsRequestSchema.parse({
+        ...valid,
+        itemNames: 'product',
+      }).itemNames,
+    ).toBe('product');
+    // Shops that have not chosen print Sinhala names.
+    expect(
+      receiptHeading(
+        defaultReceiptSettings({ id: 'shop-1', name: 'test-shop' }),
+      ).itemNames,
+    ).toBe('sinhala');
+  });
+
+  it('prints the Sinhala name of an item, where it has one', () => {
+    const milk = {
+      productName: 'Milk powder 400g',
+      productSinhalaName: 'කිරිපිටි 400g',
+    };
+    const soap = { productName: 'Bath soap 100g', productSinhalaName: null };
+    const sinhala = { itemNames: 'sinhala' } as const;
+    expect(printedItemName(sinhala, milk)).toBe('කිරිපිටි 400g');
+    expect(printedItemName(sinhala, soap)).toBe('Bath soap 100g');
+    // An item kept from before Sinhala names: it has no such field at all.
+    expect(printedItemName(sinhala, { productName: 'Sugar 1kg' })).toBe(
+      'Sugar 1kg',
+    );
+    expect(printedItemName({ itemNames: 'product' }, milk)).toBe(
+      'Milk powder 400g',
+    );
   });
 });

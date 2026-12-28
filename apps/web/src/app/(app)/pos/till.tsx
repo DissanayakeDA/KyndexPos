@@ -653,6 +653,11 @@ function TillScreen({
                         <div className="table__primary">
                           {line.product.name}
                         </div>
+                        {line.product.sinhalaName ? (
+                          <div className="muted table__sub" lang="si">
+                            {line.product.sinhalaName}
+                          </div>
+                        ) : null}
                         {options.length > 1 ? (
                           <div className="muted table__sub">
                             {options.length} prices in stock
@@ -1243,7 +1248,14 @@ function ProductSearch({
                   onClick={() => pick(product)}
                 >
                   <span>
-                    <span className="till-result__name">{product.name}</span>
+                    <span className="till-result__name">
+                      {product.name}
+                      {product.sinhalaName ? (
+                        <span className="till-result__si" lang="si">
+                          {product.sinhalaName}
+                        </span>
+                      ) : null}
+                    </span>
                     <span className="muted till-result__sub">
                       {product.barcode ?? 'No barcode'} ·{' '}
                       {out

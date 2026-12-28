@@ -38,6 +38,7 @@ export async function importProductsAction(
       rows: rows as SheetRow[],
       fileName,
       reorderLevels: stringField(formData, 'reorderLevels') === '1',
+      sinhalaNames: stringField(formData, 'sinhalaNames') === '1',
       dryRun: false,
     });
   }
@@ -61,6 +62,7 @@ export async function importProductsAction(
 
   let rows: SheetRow[];
   let reorderLevels: boolean;
+  let sinhalaNames: boolean;
   try {
     const sheet = readProductSheet(
       await readUploadedWorkbook(await file.arrayBuffer()),
@@ -69,12 +71,20 @@ export async function importProductsAction(
       return { step: 'upload', fileName, problems: sheet.problems };
     rows = sheet.rows;
     reorderLevels = sheet.fields.includes('reorderLevel');
+    sinhalaNames = sheet.fields.includes('sinhalaName');
   } catch (error) {
     if (error instanceof WorkbookReadError)
       return { step: 'upload', fileName, error: error.message };
     throw error;
   }
-  return send({ shopId, rows, fileName, reorderLevels, dryRun: true });
+  return send({
+    shopId,
+    rows,
+    fileName,
+    reorderLevels,
+    sinhalaNames,
+    dryRun: true,
+  });
 }
 
 async function send(input: {
@@ -83,13 +93,18 @@ async function send(input: {
   fileName: string | undefined;
   /** The sheet has the Reorder level column. */
   reorderLevels: boolean;
+  /** The sheet has the Sinhala name column. */
+  sinhalaNames: boolean;
   dryRun: boolean;
 }): Promise<ImportState> {
-  const { shopId, rows, fileName, reorderLevels, dryRun } = input;
+  const { shopId, rows, fileName, reorderLevels, sinhalaNames, dryRun } = input;
   try {
     const result = await apiFetch<ProductImportResult>(
       '/api/v1/products/import',
-      { method: 'POST', body: { shopId, dryRun, reorderLevels, rows } },
+      {
+        method: 'POST',
+        body: { shopId, dryRun, reorderLevels, sinhalaNames, rows },
+      },
     );
     if (result.saved) return { step: 'done', fileName, result };
     return {
@@ -99,6 +114,7 @@ async function send(input: {
       // Kept for the import step only when there is something to save.
       rows: result.issues.length === 0 ? JSON.stringify(rows) : undefined,
       reorderLevels,
+      sinhalaNames,
     };
   } catch (error) {
     if (error instanceof ApiRequestError) {

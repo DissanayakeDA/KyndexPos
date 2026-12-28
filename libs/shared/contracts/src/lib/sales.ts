@@ -468,6 +468,8 @@ export type SalesSummaryQuery = z.infer<typeof salesSummaryQuerySchema>;
 export interface SaleCatalogItem {
   id: string;
   name: string;
+  /** Shown to the cashier under the name. Null when none is set. */
+  sinhalaName: string | null;
   barcode: string | null;
   unit: ProductUnit;
   stockQuantity: string;
@@ -509,6 +511,8 @@ export interface SaleLine {
   lineNo: number;
   productId: string;
   productName: string;
+  /** The product's Sinhala name when the bill was made, for bills in Sinhala. */
+  productSinhalaName: string | null;
   unit: ProductUnit;
   quantity: string;
   unitPrice: string;

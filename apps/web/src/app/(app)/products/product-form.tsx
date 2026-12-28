@@ -15,6 +15,7 @@ import {
   SubmitButton,
 } from '../../../components/form';
 import { NEW_CATEGORY } from '../../../lib/products';
+import { singlishToSinhala } from '../../../lib/singlish';
 
 type Action = (prev: FormState, formData: FormData) => Promise<FormState>;
 
@@ -92,6 +93,48 @@ export function marginHint(
     : `Profit Rs ${profit.toFixed(2)} per unit${percent}`;
 }
 
+/** Singlish shown with what it gives, in the guide under the Sinhala name. */
+const SINGLISH_EXAMPLES = [
+  'seeni',
+  'thei',
+  'luNu',
+  'maaLu',
+  'kaDala',
+  'amba',
+  'kaxkux',
+];
+
+/** How Singlish is written in Sinhala letters: the rules in lib/singlish. */
+function SinglishGuide() {
+  return (
+    <details className="singlish-guide">
+      <summary>How to type in Singlish</summary>
+      <dl>
+        <dt>Long vowels</dt>
+        <dd>aa ා, ee ී, oo ූ, ei ේ, oe ෝ, ae ැ, aee ෑ</dd>
+        <dt>Capitals</dt>
+        <dd>N ණ, L ළ, D ඩ, Sh ෂ. Other capitals are read as small letters.</dd>
+        <dt>Other letters</dt>
+        <dd>t ට, th ත, d ද, sh ශ, ng ඟ, mb ඹ, nnd ඳ, x ං</dd>
+        <dt>Kept as typed</dt>
+        <dd>
+          Sizes such as 1kg, and words in double quotes:{' '}
+          <code>{'"Anchor" kiripiti'}</code> gives{' '}
+          {singlishToSinhala('"Anchor" kiripiti')}
+        </dd>
+        <dt>Examples</dt>
+        <dd className="singlish-guide__examples">
+          {SINGLISH_EXAMPLES.map((example) => (
+            <span key={example}>
+              <code>{example}</code> {singlishToSinhala(example)}
+            </span>
+          ))}
+        </dd>
+      </dl>
+    </details>
+  );
+}
+
 /** Adds or edits a product. Starting stock is only asked for when adding. */
 export function ProductForm({
   action,
@@ -140,6 +183,11 @@ export function ProductForm({
     initial('sellingPrice', plain(product?.sellingPrice)) ?? '',
   );
   const margin = marginHint(buying, selling);
+  /** Typed in Singlish: writes the Sinhala name, which can still be edited. */
+  const [singlish, setSinglish] = useState('');
+  const [sinhala, setSinhala] = useState(
+    initial('sinhalaName', product?.sinhalaName) ?? '',
+  );
 
   return (
     <form key={round} action={formAction} className="form" noValidate>
@@ -154,6 +202,32 @@ export function ProductForm({
         defaultValue={initial('name', product?.name)}
         error={errors['name']}
       />
+      <div className="form-grid form-grid--2">
+        <Field
+          label="Singlish (optional)"
+          name="singlish"
+          autoComplete="off"
+          spellCheck={false}
+          placeholder="seeni 1kg"
+          value={singlish}
+          onChange={(event) => {
+            setSinglish(event.target.value);
+            setSinhala(singlishToSinhala(event.target.value));
+          }}
+          hint="Type the Sinhala name in English letters. It is written in Sinhala as you type."
+        />
+        <Field
+          label="Sinhala name (optional)"
+          name="sinhalaName"
+          lang="si"
+          autoComplete="off"
+          value={sinhala}
+          onChange={(event) => setSinhala(event.target.value)}
+          error={errors['sinhalaName']}
+          hint="Printed on bills in place of the name. Correct any letter here."
+        />
+      </div>
+      <SinglishGuide />
       <div className="form-grid form-grid--2">
         <Field
           label="Barcode (optional)"

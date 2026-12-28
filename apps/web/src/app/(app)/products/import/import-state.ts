@@ -16,6 +16,8 @@ export interface ImportState {
    * the reorder levels they have, so an older sheet clears none of them.
    */
   reorderLevels?: boolean;
+  /** Whether the sheet has the Sinhala name column; like `reorderLevels`. */
+  sinhalaNames?: boolean;
 }
 
 export const initialImportState: ImportState = { step: 'upload' };
