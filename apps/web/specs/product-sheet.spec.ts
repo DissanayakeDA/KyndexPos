@@ -15,6 +15,7 @@ import {
 
 const HEADER = [
   'Name',
+  'Sinhala name',
   'Barcode',
   'Unit',
   'Category',
@@ -33,6 +34,7 @@ function product(overrides: Partial<ProductSummary> = {}): ProductSummary {
     id: '7c1f0d3e-6a1b-4c55-9f1e-2b8d8b7a6c01',
     shop: { id: 'b3c1f0d3-6a1b-4c55-9f1e-2b8d8b7a6c02', name: 'Main Street' },
     name: 'Milk powder 400g',
+    sinhalaName: 'කිරිපිටි 400g',
     barcode: '0047920240112',
     unit: 'pcs',
     category: { id: 'c3c1f0d3-6a1b-4c55-9f1e-2b8d8b7a6c03', name: 'Dairy' },
@@ -126,18 +128,23 @@ describe('readProductSheet', () => {
   it('lists the columns the sheet has, filled or not', () => {
     const withLevels = readProductSheet([
       [...HEADER],
-      ['Milk', '', 'pcs', '', '', 950, 1000, 1100, 1050, 12, '', ''],
+      ['Milk', '', '', 'pcs', '', '', 950, 1000, 1100, 1050, 12, '', ''],
     ]);
     expect(withLevels.fields).toContain('reorderLevel');
+    expect(withLevels.fields).toContain('sinhalaName');
     expect(withLevels.rows[0]).not.toHaveProperty('reorderLevel');
+    expect(withLevels.rows[0]).not.toHaveProperty('sinhalaName');
 
-    // An older sheet, from before reorder levels.
+    // An older sheet, from before reorder levels and Sinhala names.
     const older = readProductSheet([
-      HEADER.filter((header) => header !== 'Reorder level'),
+      HEADER.filter(
+        (header) => header !== 'Reorder level' && header !== 'Sinhala name',
+      ),
       ['Milk', '', 'pcs', '', '', 950, 1000, 1100, 1050, 12, ''],
     ]);
     expect(older.problems).toEqual([]);
     expect(older.fields).not.toContain('reorderLevel');
+    expect(older.fields).not.toContain('sinhalaName');
   });
 
   it('reads a reorder level under its other names', () => {
@@ -155,8 +162,23 @@ describe('readProductSheet', () => {
     expect(rows[0]?.reorderLevel).toBe('6');
   });
 
+  it('reads the Sinhala name, under its other names too', () => {
+    const { rows } = readProductSheet([
+      [
+        'Name',
+        'Name in Sinhala',
+        'Buying price',
+        'Wholesale price',
+        'MRP',
+        'Our price',
+      ],
+      ['Milk powder 400g', ' කිරිපිටි 400g ', 950, 1000, 1100, 1050],
+    ]);
+    expect(rows[0]?.sinhalaName).toBe('කිරිපිටි 400g');
+  });
+
   it('keeps an unknown unit as typed, for the API to report', () => {
-    const { rows } = readProductSheet([HEADER, ['Eggs', '', 'dozen']]);
+    const { rows } = readProductSheet([HEADER, ['Eggs', '', '', 'dozen']]);
     expect(rows[0]?.unit).toBe('dozen');
   });
 
@@ -187,6 +209,7 @@ describe('workbooks', () => {
         product({
           id: 'd3c1f0d3-6a1b-4c55-9f1e-2b8d8b7a6c04',
           name: 'Rice',
+          sinhalaName: null,
           barcode: null,
           unit: 'kg',
           category: null,
@@ -205,6 +228,7 @@ describe('workbooks', () => {
       {
         row: 2,
         name: 'Milk powder 400g',
+        sinhalaName: 'කිරිපිටි 400g',
         barcode: '0047920240112',
         unit: 'pcs',
         categoryName: 'Dairy',
@@ -253,10 +277,11 @@ describe('workbooks', () => {
     ]);
     const sheet = workbook.getWorksheet('Products');
     expect(sheet?.getRow(1).values).toEqual([undefined, ...HEADER]);
-    expect(sheet?.getCell('C2').dataValidation?.formulae).toEqual([
+    // Unit and Category, after Name and Sinhala name.
+    expect(sheet?.getCell('D2').dataValidation?.formulae).toEqual([
       'Lists!$A$2:$A$9',
     ]);
-    expect(sheet?.getCell('D500').dataValidation?.formulae).toEqual([
+    expect(sheet?.getCell('E500').dataValidation?.formulae).toEqual([
       'Lists!$B$2:$B$3',
     ]);
     expect(workbook.getWorksheet('Lists')?.state).toBe('veryHidden');

@@ -23,6 +23,7 @@ export async function saveReceiptSettingsAction(
     phone: text('phone'),
     greeting: text('greeting'),
     language: text('language'),
+    itemNames: text('itemNames'),
     ...(logo === KEEP_LOGO ? {} : { logo: logo === '' ? null : logo }),
   });
   if (!parsed.success) return { fieldErrors: zodFieldErrors(parsed.error) };

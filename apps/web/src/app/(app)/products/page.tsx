@@ -198,6 +198,11 @@ export default async function ProductsPage({
                       >
                         {product.name}
                       </Link>
+                      {product.sinhalaName ? (
+                        <div className="muted table__sub" lang="si">
+                          {product.sinhalaName}
+                        </div>
+                      ) : null}
                       {product.barcode ? (
                         <div className="mono muted table__sub">
                           {product.barcode}

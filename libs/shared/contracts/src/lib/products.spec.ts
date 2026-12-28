@@ -121,6 +121,21 @@ describe('createProductRequestSchema', () => {
     });
     expect(issues({ ...valid, unit: 'kg', reorderLevel: '2.5' })).toEqual({});
   });
+
+  it('takes an optional Sinhala name, trimmed', () => {
+    expect(createProductRequestSchema.parse(valid)).not.toHaveProperty(
+      'sinhalaName',
+    );
+    expect(
+      createProductRequestSchema.parse({
+        ...valid,
+        sinhalaName: '  Anchor කිරිපිටි 400g ',
+      }),
+    ).toMatchObject({ sinhalaName: 'Anchor කිරිපිටි 400g' });
+    expect(issues({ ...valid, sinhalaName: 'ක'.repeat(161) })).toEqual({
+      sinhalaName: 'Sinhala name must be at most 160 characters',
+    });
+  });
 });
 
 describe('updateProductRequestSchema', () => {
@@ -183,6 +198,16 @@ describe('productImportRowSchema', () => {
     expect(result.error?.issues.map((issue) => issue.path.join('.'))).toEqual([
       'reorderLevel',
     ]);
+  });
+
+  it('takes the Sinhala name of a row', () => {
+    expect(
+      productImportRowSchema.parse({
+        ...valid,
+        row: 4,
+        sinhalaName: 'කිරිපිටි 400g',
+      }),
+    ).toMatchObject({ sinhalaName: 'කිරිපිටි 400g' });
   });
 
   it('explains a bad product ID', () => {

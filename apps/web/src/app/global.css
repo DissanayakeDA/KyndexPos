@@ -1714,6 +1714,12 @@ textarea.input {
   font-size: 12px;
 }
 
+.till-result__si {
+  margin-left: 8px;
+  color: var(--muted);
+  font-weight: 400;
+}
+
 .till-tier {
   display: inline-flex;
   height: 44px;
@@ -3532,6 +3538,54 @@ textarea.input {
 .chart-table .table-wrap {
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
+}
+
+/* The Singlish key under a product's Sinhala name. */
+.singlish-guide {
+  margin-top: -4px;
+  font-size: 13px;
+}
+
+.singlish-guide summary {
+  width: max-content;
+  color: var(--muted);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.singlish-guide summary:hover {
+  color: var(--text);
+}
+
+.singlish-guide dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 6px 16px;
+  margin: 10px 0 0;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+}
+
+.singlish-guide dt {
+  font-weight: 600;
+}
+
+.singlish-guide dd {
+  margin: 0;
+  color: var(--muted);
+}
+
+.singlish-guide code {
+  font-family: var(--mono);
+  color: var(--text);
+}
+
+.singlish-guide__examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
 }
 
 /* A share of the top item, under the figure the list is ranked by. */

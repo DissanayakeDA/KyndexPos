@@ -267,6 +267,8 @@ export type CreateSaleReturnInput = z.input<
 export interface SaleReturnItem {
   saleItemId: string;
   productName: string;
+  /** As on the bill: the product's Sinhala name when the bill was made. */
+  productSinhalaName: string | null;
   unit: ProductUnit;
   quantity: string;
   amount: string;

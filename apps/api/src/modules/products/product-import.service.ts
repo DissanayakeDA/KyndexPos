@@ -81,6 +81,7 @@ export class ProductImportService {
             .select({
               id: products.id,
               name: products.name,
+              sinhalaName: products.sinhalaName,
               barcode: products.barcode,
               unit: products.unit,
               categoryId: products.categoryId,
@@ -103,6 +104,7 @@ export class ProductImportService {
 
     const plan = planImport(rows, existing, categories, {
       reorderLevels: input.reorderLevels,
+      sinhalaNames: input.sinhalaNames,
     });
     const issues = [...rowIssues, ...plan.issues].sort((a, b) => a.row - b.row);
     const result: ProductImportResult = {
@@ -174,6 +176,7 @@ export class ProductImportService {
 
       const columns = (details: ImportDetails) => ({
         name: details.name,
+        sinhalaName: details.sinhalaName,
         barcode: details.barcode,
         unit: details.unit,
         categoryId: details.categoryName
@@ -251,6 +254,7 @@ export class ProductImportService {
             target: products.id,
             set: {
               name: excluded('name'),
+              sinhalaName: excluded('sinhala_name'),
               barcode: excluded('barcode'),
               unit: excluded('unit'),
               categoryId: excluded('category_id'),

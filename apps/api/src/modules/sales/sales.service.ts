@@ -137,6 +137,7 @@ export class SalesService {
       .select({
         id: products.id,
         name: products.name,
+        sinhalaName: products.sinhalaName,
         barcode: products.barcode,
         unit: products.unit,
         stockQuantity: products.stockQuantity,
@@ -148,6 +149,7 @@ export class SalesService {
           or(
             eq(products.barcode, query.search),
             ilike(products.name, pattern),
+            ilike(products.sinhalaName, pattern),
             ilike(products.barcode, pattern),
           ),
         ),
@@ -374,6 +376,7 @@ export class SalesService {
               productId: plan.product.id,
               lineNo: index + 1,
               productName: plan.product.name,
+              productSinhalaName: plan.product.sinhalaName,
               unit: plan.product.unit,
               quantity: plan.line.quantity,
               unitPrice: plan.line.unitPrice,
@@ -602,6 +605,7 @@ export class SalesService {
         lineNo: item.lineNo,
         productId: item.productId,
         productName: item.productName,
+        productSinhalaName: item.productSinhalaName,
         unit: item.unit,
         quantity: item.quantity,
         unitPrice: item.unitPrice,

@@ -129,6 +129,8 @@ export default async function ProductPage({
                 />
               ) : (
                 <dl className="details">
+                  <dt>Sinhala name</dt>
+                  <dd lang="si">{product.sinhalaName ?? '—'}</dd>
                   <dt>Barcode</dt>
                   <dd className="mono">{product.barcode ?? '—'}</dd>
                   <dt>Unit</dt>

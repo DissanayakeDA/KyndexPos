@@ -6,7 +6,11 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 import { primaryId, timestamps } from './columns';
-import { receiptLanguageEnum, shopStatusEnum } from './enums';
+import {
+  receiptItemNamesEnum,
+  receiptLanguageEnum,
+  shopStatusEnum,
+} from './enums';
 
 /** A tenant: one retail or wholesale business. All operational data belongs to a shop. */
 export const shops = pgTable(
@@ -36,6 +40,8 @@ export const shopReceiptSettings = pgTable('shop_receipt_settings', {
   phone: text().notNull().default(''),
   greeting: text().notNull().default(''),
   language: receiptLanguageEnum().notNull().default('si'),
+  /** Sinhala names print for the products that have one. */
+  itemNames: receiptItemNamesEnum().notNull().default('sinhala'),
   /** A small PNG, JPEG or WebP picture as a data URL. */
   logo: text(),
   updatedAt: timestamp({ withTimezone: true, mode: 'date' })
