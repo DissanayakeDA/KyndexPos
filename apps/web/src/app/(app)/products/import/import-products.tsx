@@ -182,6 +182,11 @@ function Preview({
               name="reorderLevels"
               value={state.reorderLevels ? '1' : ''}
             />
+            <input
+              type="hidden"
+              name="sinhalaNames"
+              value={state.sinhalaNames ? '1' : ''}
+            />
             <input type="hidden" name="fileName" value={state.fileName ?? ''} />
             <SubmitButton variant="success" pendingLabel="Importing…">
               {importLabel(result.created, result.updated)}

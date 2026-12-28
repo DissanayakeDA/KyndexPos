@@ -15,6 +15,18 @@ export const RECEIPT_LANGUAGE_LABELS: Record<ReceiptLanguage, string> = {
   en: 'English',
 };
 
+/**
+ * The name a bill prints for each item: the product's Sinhala name where it
+ * has one (the others print their name), or always the product's name.
+ */
+export const RECEIPT_ITEM_NAMES = ['sinhala', 'product'] as const;
+export type ReceiptItemNames = (typeof RECEIPT_ITEM_NAMES)[number];
+
+export const RECEIPT_ITEM_NAME_LABELS: Record<ReceiptItemNames, string> = {
+  sinhala: 'Sinhala names',
+  product: 'Product names',
+};
+
 /** Printed at the bottom when the shop has not written its own greeting. */
 export const DEFAULT_RECEIPT_GREETINGS: Record<ReceiptLanguage, string> = {
   si: 'ස්තූතියි, නැවත එන්න.',
@@ -74,6 +86,7 @@ export const updateReceiptSettingsRequestSchema = z.object({
       `At most ${RECEIPT_GREETING_MAX_LINES} lines`,
     ),
   language: z.enum(RECEIPT_LANGUAGES, 'Choose a language'),
+  itemNames: z.enum(RECEIPT_ITEM_NAMES, 'Choose which names to print'),
   /** A new logo; null takes the logo off; left out keeps the one there is. */
   logo: receiptLogoSchema.nullable().optional(),
 });
@@ -96,6 +109,7 @@ export interface ReceiptSettings {
   phone: string;
   greeting: string;
   language: ReceiptLanguage;
+  itemNames: ReceiptItemNames;
   /** A data URL, or null for no logo. */
   logo: string | null;
   /** Null until the admin first saves them. */
@@ -115,12 +129,16 @@ export function defaultReceiptSettings(shop: {
     phone: '',
     greeting: '',
     language: 'si',
+    itemNames: 'sinhala',
     logo: null,
     updatedAt: null,
   };
 }
 
-/** What a receipt prints at the top and the bottom, defaults filled in. */
+/**
+ * What a receipt prints at the top and the bottom, and which names it prints
+ * for the items. Defaults filled in.
+ */
 export interface ReceiptHeading {
   logo: string | null;
   name: string;
@@ -128,6 +146,7 @@ export interface ReceiptHeading {
   phone: string;
   greetingLines: string[];
   language: ReceiptLanguage;
+  itemNames: ReceiptItemNames;
 }
 
 export function receiptHeading(settings: ReceiptSettings): ReceiptHeading {
@@ -144,5 +163,19 @@ export function receiptHeading(settings: ReceiptSettings): ReceiptHeading {
       settings.greeting || DEFAULT_RECEIPT_GREETINGS[settings.language],
     ),
     language: settings.language,
+    itemNames: settings.itemNames,
   };
+}
+
+/**
+ * The name a bill prints for an item: its Sinhala name, when the shop prints
+ * those and the item has one; otherwise its name.
+ */
+export function printedItemName(
+  heading: Pick<ReceiptHeading, 'itemNames'>,
+  item: { productName: string; productSinhalaName?: string | null },
+): string {
+  return heading.itemNames === 'sinhala' && item.productSinhalaName
+    ? item.productSinhalaName
+    : item.productName;
 }

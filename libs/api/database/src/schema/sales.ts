@@ -161,6 +161,8 @@ export const saleItems = pgTable(
       .references(() => products.id, { onDelete: 'restrict' }),
     lineNo: integer().notNull(),
     productName: text().notNull(),
+    /** The product's Sinhala name when the bill was made. */
+    productSinhalaName: text(),
     unit: productUnitEnum().notNull(),
     quantity: numeric({ precision: 14, scale: 3 }).notNull(),
     unitPrice: money().notNull(),

@@ -64,6 +64,8 @@ export const products = pgTable(
       onDelete: 'restrict',
     }),
     name: text().notNull(),
+    /** The name in Sinhala letters, printed on bills in place of the name. */
+    sinhalaName: text(),
     barcode: text(),
     unit: productUnitEnum().notNull().default('pcs'),
     supplierName: text(),

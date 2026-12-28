@@ -24,6 +24,7 @@ const TEXT_FIELDS = [
   'phone',
   'greeting',
   'language',
+  'itemNames',
 ] as const;
 
 /** What each shop prints on its bills: logo, name, address, phone, greeting. */
@@ -83,6 +84,7 @@ export class ReceiptSettingsService {
         phone: body.phone,
         greeting: body.greeting,
         language: body.language,
+        itemNames: body.itemNames,
         ...(body.logo !== undefined ? { logo: body.logo } : {}),
         updatedAt: new Date(),
       };
@@ -135,6 +137,7 @@ export class ReceiptSettingsService {
         phone: shopReceiptSettings.phone,
         greeting: shopReceiptSettings.greeting,
         language: shopReceiptSettings.language,
+        itemNames: shopReceiptSettings.itemNames,
         logo: shopReceiptSettings.logo,
         updatedAt: shopReceiptSettings.updatedAt,
       })
@@ -151,6 +154,7 @@ export class ReceiptSettingsService {
       phone: row.phone ?? '',
       greeting: row.greeting ?? '',
       language: row.language ?? 'si',
+      itemNames: row.itemNames ?? 'sinhala',
       logo: row.logo ?? null,
       updatedAt: row.updatedAt?.toISOString() ?? null,
     };

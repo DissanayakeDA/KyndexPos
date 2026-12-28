@@ -12,6 +12,7 @@ import {
 /** Fields of an import row (see `productImportRowSchema`). */
 export type SheetField =
   | 'name'
+  | 'sinhalaName'
   | 'barcode'
   | 'unit'
   | 'categoryName'
@@ -48,6 +49,20 @@ export const PRODUCT_SHEET_COLUMNS: readonly SheetColumn[] = [
     width: 36,
     required: true,
     aliases: ['product', 'product name', 'item', 'item name'],
+  },
+  {
+    field: 'sinhalaName',
+    header: 'Sinhala name',
+    kind: 'text',
+    width: 30,
+    required: false,
+    note: 'Optional. The name in Sinhala letters, printed on bills in place of the name. Empty means none.',
+    aliases: [
+      'name in sinhala',
+      'sinhala',
+      'sinhala product name',
+      'sinhala item name',
+    ],
   },
   {
     field: 'barcode',
@@ -289,6 +304,7 @@ export function productToSheetValues(
 ): Record<SheetField, string | number | null> {
   return {
     name: product.name,
+    sinhalaName: product.sinhalaName,
     barcode: product.barcode,
     unit: product.unit,
     categoryName: product.category?.name ?? null,

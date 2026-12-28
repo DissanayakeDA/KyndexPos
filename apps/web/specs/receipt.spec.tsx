@@ -12,6 +12,16 @@ const english: ReceiptSettings = {
   language: 'en',
 };
 
+const riceBack: SaleReturn['items'][number] = {
+  saleItemId: 'l1',
+  productName: 'Red raw rice',
+  productSinhalaName: null,
+  unit: 'kg',
+  quantity: '1.000',
+  amount: '200.00',
+  restock: true,
+};
+
 const refund: SaleReturn = {
   id: 'r1',
   number: 3,
@@ -27,16 +37,25 @@ const refund: SaleReturn = {
   createdBy: { id: 'u1', fullName: 'Amaya' },
   approvedBy: null,
   createdAt: '2026-12-25T05:00:00.000Z',
-  items: [
-    {
-      saleItemId: 'l1',
-      productName: 'Red raw rice',
-      unit: 'kg',
-      quantity: '1.000',
-      amount: '200.00',
-      restock: true,
-    },
-  ],
+  items: [riceBack],
+};
+
+const riceLine: SaleDetail['lines'][number] = {
+  id: 'l1',
+  lineNo: 1,
+  productId: 'p1',
+  productName: 'Red raw rice',
+  productSinhalaName: null,
+  unit: 'kg',
+  quantity: '3.000',
+  unitPrice: '200.00',
+  retailPrice: '200.00',
+  gross: '600.00',
+  discount: '0.00',
+  total: '600.00',
+  costTotal: '450.00',
+  batches: [],
+  returnedQuantity: '1.000',
 };
 
 const sale: SaleDetail = {
@@ -61,24 +80,7 @@ const sale: SaleDetail = {
   voidedAt: null,
   refundedTotal: '200.00',
   createdAt: '2026-12-25T04:00:00.000Z',
-  lines: [
-    {
-      id: 'l1',
-      lineNo: 1,
-      productId: 'p1',
-      productName: 'Red raw rice',
-      unit: 'kg',
-      quantity: '3.000',
-      unitPrice: '200.00',
-      retailPrice: '200.00',
-      gross: '600.00',
-      discount: '0.00',
-      total: '600.00',
-      costTotal: '450.00',
-      batches: [],
-      returnedQuantity: '1.000',
-    },
-  ],
+  lines: [riceLine],
   cashTendered: '400.00',
   changeDue: '0.00',
   cardReference: null,
@@ -154,6 +156,66 @@ describe('Receipt after returns', () => {
     expect(
       screen.getByText('This bill was voided', { exact: false }),
     ).toBeTruthy();
+  });
+});
+
+describe('Sinhala item names', () => {
+  const RICE = 'රතු කැකුළු හාල්';
+  const twoItems: SaleDetail = {
+    ...sale,
+    lines: [
+      { ...riceLine, productSinhalaName: RICE },
+      {
+        ...riceLine,
+        id: 'l2',
+        lineNo: 2,
+        productName: 'Bath soap 100g',
+        productSinhalaName: null,
+      },
+    ],
+  };
+  const names = (container: HTMLElement) =>
+    [...container.querySelectorAll('.receipt__item-name')].map((name) => [
+      name.textContent,
+      name.getAttribute('lang'),
+    ]);
+
+  it('prints them where the product has one, and the name for the rest', () => {
+    // English labels, but the shop prints Sinhala names, as by default.
+    const { container } = render(
+      <Receipt sale={twoItems} settings={english} />,
+    );
+    expect(names(container)).toEqual([
+      [RICE, 'si'],
+      ['Bath soap 100g', null],
+    ]);
+  });
+
+  it('prints product names when the shop chooses them', () => {
+    const { container } = render(
+      <Receipt
+        sale={twoItems}
+        settings={{ ...english, itemNames: 'product' }}
+      />,
+    );
+    expect(names(container)).toEqual([
+      ['Red raw rice', null],
+      ['Bath soap 100g', null],
+    ]);
+  });
+
+  it('names what came back on a refund slip as on the bill', () => {
+    const { container } = render(
+      <ReturnSlip
+        sale={twoItems}
+        saleReturn={{
+          ...refund,
+          items: [{ ...riceBack, productSinhalaName: RICE }],
+        }}
+        settings={english}
+      />,
+    );
+    expect(names(container)).toEqual([[RICE, 'si']]);
   });
 });
 

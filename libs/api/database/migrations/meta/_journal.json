@@ -85,6 +85,13 @@
       "when": 1798376926212,
       "tag": "0011_product_reorder_level",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798386903621,
+      "tag": "0012_sinhala_item_names",
+      "breakpoints": true
     }
   ]
 }

@@ -7,6 +7,7 @@ import {
   fromCents,
   multiplyCents,
   PAYMENT_METHOD_LABELS,
+  printedItemName,
   type ReceiptHeading,
   type ReceiptLanguage,
   type ReceiptSettings,
@@ -278,6 +279,25 @@ function ShopHeading({ heading }: { heading: ReceiptHeading }) {
   );
 }
 
+/** An item's name as the shop prints it: its Sinhala name, where it has one. */
+function ItemName({
+  heading,
+  item,
+}: {
+  heading: ReceiptHeading;
+  item: { productName: string; productSinhalaName?: string | null };
+}) {
+  const name = printedItemName(heading, item);
+  return (
+    <div
+      className="receipt__item-name"
+      lang={name === item.productName ? undefined : 'si'}
+    >
+      {name}
+    </div>
+  );
+}
+
 function SoftwareCredit() {
   return (
     <div className="receipt__credit">
@@ -394,7 +414,7 @@ export function Receipt({
       <div className="receipt__items">
         {sale.lines.map((line) => (
           <div key={line.id} className="receipt__item">
-            <div className="receipt__item-name">{line.productName}</div>
+            <ItemName heading={heading} item={line} />
             <div className="receipt__cols">
               <span>{amount(line.retailPrice)}</span>
               <span>{amount(line.unitPrice)}</span>
@@ -564,7 +584,7 @@ export function ReturnSlip({
       <div className="receipt__items">
         {saleReturn.items.map((item) => (
           <div key={item.saleItemId} className="receipt__item">
-            <div className="receipt__item-name">{item.productName}</div>
+            <ItemName heading={heading} item={item} />
             <Row
               label={`  ${QUANTITY.format(Number(item.quantity))} ${item.unit} ${t.back}`}
               value={amount(item.amount)}

@@ -11,6 +11,7 @@ import {
 export interface ExistingProduct {
   id: string;
   name: string;
+  sinhalaName: string | null;
   barcode: string | null;
   unit: ProductUnit;
   categoryId: string | null;
@@ -31,6 +32,7 @@ export interface ExistingCategory {
 /** A product's details as a row sets them. The category is named, not yet an id. */
 export interface ImportDetails {
   name: string;
+  sinhalaName: string | null;
   barcode: string | null;
   unit: ProductUnit;
   categoryName: string | null;
@@ -99,14 +101,17 @@ const key = (name: string) => name.trim().toLowerCase();
  * has neither), which change nothing, and every problem.
  * Pure, so it is tested without a database.
  *
- * `reorderLevels` says the sheet has a Reorder level column. Without one,
- * the products it updates keep their reorder levels.
+ * `reorderLevels` and `sinhalaNames` say the sheet has a Reorder level or a
+ * Sinhala name column. Without one, the products it updates keep theirs.
  */
 export function planImport(
   rows: readonly ProductImportRow[],
   existing: readonly ExistingProduct[],
   categories: readonly ExistingCategory[],
-  { reorderLevels = false }: { reorderLevels?: boolean } = {},
+  {
+    reorderLevels = false,
+    sinhalaNames = false,
+  }: { reorderLevels?: boolean; sinhalaNames?: boolean } = {},
 ): ImportPlan {
   const issues: ProductImportIssue[] = [];
   const byId = new Map(existing.map((product) => [product.id, product]));
@@ -225,6 +230,9 @@ export function planImport(
 
     const details: ImportDetails = {
       name: row.name,
+      sinhalaName: sinhalaNames
+        ? (row.sinhalaName ?? null)
+        : (match?.sinhalaName ?? null),
       barcode: row.barcode ?? null,
       unit: row.unit,
       categoryName: row.categoryName ?? null,
@@ -245,6 +253,7 @@ export function planImport(
 
     const current: ImportDetails = {
       name: match.name,
+      sinhalaName: match.sinhalaName,
       barcode: match.barcode,
       unit: match.unit,
       categoryName: match.categoryId

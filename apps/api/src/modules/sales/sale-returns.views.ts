@@ -63,6 +63,7 @@ export async function saleReturnsOf(
         returnId: saleReturnItems.returnId,
         saleItemId: saleReturnItems.saleItemId,
         productName: saleItems.productName,
+        productSinhalaName: saleItems.productSinhalaName,
         unit: saleItems.unit,
         quantity: saleReturnItems.quantity,
         amount: saleReturnItems.amount,
@@ -107,6 +108,7 @@ export async function saleReturnsOf(
       .map((item) => ({
         saleItemId: item.saleItemId,
         productName: item.productName,
+        productSinhalaName: item.productSinhalaName,
         unit: item.unit,
         quantity: item.quantity,
         amount: item.amount,

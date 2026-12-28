@@ -56,6 +56,7 @@ function prices(details: ProductDetails) {
 type ProductDetails = Pick<
   typeof products.$inferInsert,
   | 'name'
+  | 'sinhalaName'
   | 'barcode'
   | 'unit'
   | 'categoryId'
@@ -77,6 +78,7 @@ function detailsFrom(
 ): ProductDetails {
   return {
     name: input.name,
+    sinhalaName: input.sinhalaName || null,
     barcode: input.barcode ?? null,
     unit: input.unit,
     categoryId,
@@ -153,6 +155,7 @@ export class ProductsService {
       conditions.push(
         or(
           ilike(products.name, pattern),
+          ilike(products.sinhalaName, pattern),
           ilike(products.barcode, pattern),
           ilike(products.supplierName, pattern),
         ) as SQL,
@@ -337,6 +340,7 @@ export class ProductsService {
         shopId: products.shopId,
         shopName: shops.name,
         name: products.name,
+        sinhalaName: products.sinhalaName,
         barcode: products.barcode,
         unit: products.unit,
         categoryId: productCategories.id,
@@ -372,6 +376,7 @@ interface ProductRowView {
   shopId: string;
   shopName: string;
   name: string;
+  sinhalaName: string | null;
   barcode: string | null;
   unit: ProductUnit;
   categoryId: string | null;
@@ -394,6 +399,7 @@ function toSummary(row: ProductRowView, showCost: boolean): ProductSummary {
     id: row.id,
     shop: { id: row.shopId, name: row.shopName },
     name: row.name,
+    sinhalaName: row.sinhalaName,
     barcode: row.barcode,
     unit: row.unit,
     category:

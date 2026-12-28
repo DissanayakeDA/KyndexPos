@@ -86,6 +86,13 @@ export const productNameSchema = z
   .min(1, 'Enter the product name')
   .max(160, 'Product name must be at most 160 characters');
 
+/** A product's name in Sinhala letters, for bills printed in Sinhala. */
+export const sinhalaNameSchema = z
+  .string()
+  .trim()
+  .min(1, 'Enter the Sinhala name or leave it empty')
+  .max(160, 'Sinhala name must be at most 160 characters');
+
 export const barcodeSchema = z
   .string()
   .trim()
@@ -110,6 +117,11 @@ export const supplierNameSchema = z
 /** Fields shared by creating and editing a product. */
 const productFields = {
   name: productNameSchema,
+  /**
+   * Printed on bills instead of the name when the shop prints Sinhala names.
+   * Left out, bills print the name.
+   */
+  sinhalaName: sinhalaNameSchema.optional(),
   barcode: barcodeSchema.optional(),
   unit: z.enum(PRODUCT_UNITS, { error: 'Choose a unit' }).default('pcs'),
   /** An existing category of the product's shop. */
@@ -231,6 +243,8 @@ export interface ProductSummary {
   id: string;
   shop: { id: string; name: string };
   name: string;
+  /** The name in Sinhala letters. Null when none is set. */
+  sinhalaName: string | null;
   barcode: string | null;
   unit: ProductUnit;
   category: { id: string; name: string } | null;
@@ -367,6 +381,7 @@ export const productImportRowSchema = z
       )
       .optional(),
     name: productNameSchema,
+    sinhalaName: sinhalaNameSchema.optional(),
     barcode: barcodeSchema.optional(),
     unit: z
       .enum(PRODUCT_UNITS, {
@@ -399,6 +414,11 @@ export const importProductsRequestSchema = z.object({
    * reorder level. Without the column, products keep the ones they have.
    */
   reorderLevels: z.boolean().default(false),
+  /**
+   * The sheet has a Sinhala name column, so an empty cell clears a product's
+   * Sinhala name. Without the column, products keep the ones they have.
+   */
+  sinhalaNames: z.boolean().default(false),
   /** Validated row by row, so every problem is reported with its row number. */
   rows: z
     .array(z.unknown())

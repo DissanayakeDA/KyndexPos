@@ -10,6 +10,7 @@ import {
   PAYMENT_METHODS,
   PRICE_TIERS,
   PRODUCT_UNITS,
+  RECEIPT_ITEM_NAMES,
   RECEIPT_LANGUAGES,
   ROLES,
   SALE_RETURN_KINDS,
@@ -69,4 +70,8 @@ export const cashMovementReasonEnum = pgEnum(
 export const receiptLanguageEnum = pgEnum(
   'receipt_language',
   RECEIPT_LANGUAGES,
+);
+export const receiptItemNamesEnum = pgEnum(
+  'receipt_item_names',
+  RECEIPT_ITEM_NAMES,
 );

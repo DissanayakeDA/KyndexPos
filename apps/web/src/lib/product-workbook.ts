@@ -194,6 +194,7 @@ function addInstructionsSheet(workbook: Workbook, options: WorkbookOptions) {
     'Updating products: export the products, change the rows and import the file again. A row with a Product ID updates that product. A row without one updates the product with the same barcode, or the product with the same name when neither has a barcode; otherwise it is added as a new product.',
     'Stock is only used for new products. Change the stock of an existing product through stock entries.',
     'Reorder level: a product shows as low stock in the stock alerts once its stock falls to this or below. Empty a cell to remove the alert. A file without the Reorder level column keeps the levels the products have.',
+    'Sinhala name: printed on bills in place of the name, when the receipt settings print Sinhala names. Empty a cell to remove it. A file without the Sinhala name column keeps the Sinhala names the products have.',
   ];
   for (const step of steps) {
     const row = sheet.addRow([step]);
@@ -210,6 +211,8 @@ function addInstructionsSheet(workbook: Workbook, options: WorkbookOptions) {
   });
   const what: Record<string, string> = {
     name: 'Product name, up to 160 characters.',
+    sinhalaName:
+      'Optional. The name in Sinhala letters, up to 160 characters, for example කිරිපිටි 400g.',
     barcode:
       'Letters, numbers and symbols, no spaces. Unique in the shop. Leave empty if the product has none.',
     unit: `How the product is counted: ${PRODUCT_UNITS.map((unit) => `${unit} (${PRODUCT_UNIT_LABELS[unit].replace(/ \(.*\)$/, '').toLowerCase()})`).join(', ')}. Empty means pcs. kg, g, l, ml and m allow decimals.`,
@@ -275,6 +278,7 @@ function addExampleSheet(workbook: Workbook) {
   sheet.getRow(1).font = { bold: true };
   sheet.addRow({
     name: 'Full cream milk powder 400g',
+    sinhalaName: 'කිරිපිටි 400g',
     barcode: '4792024011234',
     unit: 'pcs',
     categoryName: 'Dairy',
@@ -288,6 +292,7 @@ function addExampleSheet(workbook: Workbook) {
   });
   sheet.addRow({
     name: 'Red raw rice',
+    sinhalaName: 'රතු කැකුළු හාල්',
     unit: 'kg',
     categoryName: 'Rice & grains',
     buyingPrice: 210,

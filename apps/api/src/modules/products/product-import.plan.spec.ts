@@ -12,6 +12,7 @@ const RICE_ID = '7d3e1a42-5b6c-4f8d-8e90-1c2b3a4d5e6f';
 const milk: ExistingProduct = {
   id: MILK_ID,
   name: 'Milk powder 400g',
+  sinhalaName: 'කිරිපිටි 400g',
   barcode: '4792001',
   unit: 'pcs',
   categoryId: 'cat-dairy',
@@ -227,6 +228,46 @@ describe('planImport', () => {
         { reorderLevels: true },
       );
       expect(plan.creates[0]?.details.reorderLevel).toBe('4.000');
+    });
+  });
+
+  describe('Sinhala names', () => {
+    const milkRow = (values: Partial<ProductImportRow> = {}) =>
+      row({ row: 2, barcode: '4792001', ...values });
+
+    it('keeps them when the sheet has no Sinhala name column', () => {
+      const plan = planImport([milkRow()], [milk], categories);
+      expect(plan.unchanged).toBe(1);
+      expect(plan.updates).toHaveLength(0);
+    });
+
+    it('changes them, and an empty cell clears one, when the sheet has the column', () => {
+      const changed = planImport(
+        [milkRow({ sinhalaName: 'අන්කර් කිරිපිටි 400g' })],
+        [milk],
+        categories,
+        { sinhalaNames: true },
+      );
+      expect(changed.updates[0]?.changes).toEqual({
+        sinhalaName: { from: 'කිරිපිටි 400g', to: 'අන්කර් කිරිපිටි 400g' },
+      });
+
+      const cleared = planImport([milkRow()], [milk], categories, {
+        sinhalaNames: true,
+      });
+      expect(cleared.updates[0]?.changes).toEqual({
+        sinhalaName: { from: 'කිරිපිටි 400g', to: null },
+      });
+    });
+
+    it('gives new products the one in the row', () => {
+      const plan = planImport(
+        [row({ row: 2, barcode: '999', sinhalaName: 'සීනි 1kg' })],
+        [milk],
+        categories,
+        { sinhalaNames: true },
+      );
+      expect(plan.creates[0]?.details.sinhalaName).toBe('සීනි 1kg');
     });
   });
 });

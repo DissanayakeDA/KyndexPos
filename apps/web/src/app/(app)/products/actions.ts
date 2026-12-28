@@ -20,6 +20,7 @@ import { NEW_CATEGORY } from '../../../lib/products';
 const FIELDS = [
   'shopId',
   'name',
+  'sinhalaName',
   'barcode',
   'unit',
   'categoryId',
@@ -41,6 +42,7 @@ function toRequest(values: Record<string, string | undefined>) {
   return {
     shopId: values['shopId'],
     name: values['name'] ?? '',
+    sinhalaName: values['sinhalaName'],
     barcode: values['barcode'],
     unit: values['unit'],
     categoryId: category && !isNew ? category : undefined,
